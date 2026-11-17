@@ -16,7 +16,7 @@ import {
 } from 'lucide-react';
 import {NotificationType} from "@/types.ts";
 
-export const APP_NAME = "AFKC";
+export const APP_NAME = "Akademi FKC";
 export const CONTRIBUTED_NAME = "Universitas Indonesia";
 
 /**

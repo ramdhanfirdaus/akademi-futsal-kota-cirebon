@@ -35,7 +35,7 @@ async function loadOverview(): Promise<{ classes: PublicClass[]; coaches: Public
   try {
     const db = getDb();
     const [overview, gallery] = await Promise.all([publicOverview(db), listGallery(db)]);
-    return { ...overview, photos: gallery.map((g) => ({ src: g.url, alt: g.caption ?? 'Kegiatan AFKC', caption: g.caption })) };
+    return { ...overview, photos: gallery.map((g) => ({ src: g.url, alt: g.caption ?? 'Kegiatan Akademi FKC', caption: g.caption })) };
   } catch (err) {
     // The landing page must render even when the database is unreachable (e.g. during a build).
     console.error('landing: could not load overview', err);
@@ -156,7 +156,7 @@ export default async function Home() {
                 </span>
                 <div className="flex-1">
                   <h3 className="text-xl font-bold">Jadwal latihan sedang disusun</h3>
-                  <p className="mt-1 text-white/75">Untuk informasi kelas dan pendaftaran, hubungi pengurus AFKC.</p>
+                  <p className="mt-1 text-white/75">Untuk informasi kelas dan pendaftaran, hubungi pengurus Akademi FKC.</p>
                 </div>
                 {contact.whatsapp && (
                   <a href={`https://wa.me/${contact.whatsapp}`} className={`rounded-full bg-pantai px-5 py-2.5 font-bold text-laut-dalam ${focusRing}`}>
@@ -218,7 +218,7 @@ export default async function Home() {
         <section id="tentang" className="scroll-mt-24 bg-white">
           <div>
             <div className="wrap py-20">
-              <h2 className="font-display text-5xl font-black uppercase sm:text-6xl">Tentang AFKC</h2>
+              <h2 className="font-display text-5xl font-black uppercase sm:text-6xl">Tentang Akademi FKC</h2>
               <p className="mt-3 max-w-[40rem] text-laut-dalam/75">{site.about[0]}</p>
               <ul className="mt-10 grid gap-5 md:grid-cols-3">
                 {FEATURES.map((f) => (
@@ -239,7 +239,7 @@ export default async function Home() {
         <section id="pelatih" className="relative scroll-mt-24 bg-[#FFF8DC] py-20">
           <div className="wrap">
             <h2 className="font-display text-5xl font-black uppercase sm:text-6xl">Pelatih</h2>
-            <p className="mt-3 max-w-[40rem] text-laut-dalam/75">Siswa AFKC dibimbing pelatih berpengalaman yang peduli pada perkembangan setiap anak.</p>
+            <p className="mt-3 max-w-[40rem] text-laut-dalam/75">Siswa Akademi FKC dibimbing pelatih berpengalaman yang peduli pada perkembangan setiap anak.</p>
             {coaches.length === 0 ? (
               <div className="mt-10 flex flex-col items-start gap-5 rounded-2xl border border-slate-200 bg-white p-6 shadow-[0_10px_30px_-18px_rgba(8,58,99,0.35)] sm:flex-row sm:items-center sm:p-8">
                 <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-laut-muda text-laut">
@@ -247,7 +247,7 @@ export default async function Home() {
                 </span>
                 <div>
                   <h3 className="text-xl font-bold">Profil pelatih segera hadir</h3>
-                  <p className="mt-1 text-laut-dalam/75">Kenali pelatih AFKC, pengalaman, dan sertifikasinya di sini.</p>
+                  <p className="mt-1 text-laut-dalam/75">Kenali pelatih Akademi FKC, pengalaman, dan sertifikasinya di sini.</p>
                 </div>
               </div>
             ) : (
@@ -305,7 +305,7 @@ export default async function Home() {
           <section id="galeri" className="scroll-mt-24 bg-laut-muda py-20">
             <div className="wrap">
               <h2 className="font-display text-5xl font-black uppercase sm:text-6xl">Galeri</h2>
-              <p className="mt-3 max-w-[40rem] text-laut-dalam/75">Momen latihan dan pertandingan siswa AFKC.</p>
+              <p className="mt-3 max-w-[40rem] text-laut-dalam/75">Momen latihan dan pertandingan siswa Akademi FKC.</p>
               <GallerySlider slides={photos} />
             </div>
           </section>
@@ -317,7 +317,7 @@ export default async function Home() {
             <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-laut-dalam to-laut px-6 py-10 text-white sm:px-10 md:py-14">
               <div className="relative flex flex-col items-start justify-between gap-6 md:flex-row md:items-center">
                 <div>
-                  <h2 className="font-display text-4xl font-black uppercase sm:text-5xl">Sudah jadi siswa AFKC?</h2>
+                  <h2 className="font-display text-4xl font-black uppercase sm:text-5xl">Sudah jadi siswa Akademi FKC?</h2>
                   <p className="mt-2 max-w-[36rem] text-white/80">{site.about[1]}</p>
                 </div>
                 <Link href="/login" className={`shrink-0 rounded-full bg-pantai px-8 py-4 font-bold text-laut-dalam transition-colors hover:bg-white ${focusRing}`}>

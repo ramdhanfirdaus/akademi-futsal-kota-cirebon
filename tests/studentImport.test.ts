@@ -31,7 +31,7 @@ const errorsOf = async (p: Promise<unknown>) => {
 describe('createStudent optional fields', () => {
   it('only needs name, nickname and class; the rest get defaults', async () => {
     const s = await createStudent(db, { name: 'Budi Santoso', nickname: 'Budi', class_id: classA });
-    expect(s).toMatchObject({ position: null, year_join: Number(todayWIB().slice(0, 4)), fee_start: monthKey(todayWIB()) });
+    expect(s).toMatchObject({ position: null, registered_on: todayWIB(), school: null, fee_start: monthKey(todayWIB()) });
     const [u] = await db.select().from(users).where(eq(users.id, s.user_id));
     expect(await verifyPassword('afkc2026', u.password)).toBe(true);
   });
@@ -73,9 +73,10 @@ describe('importStudents', () => {
           gender: 'P',
           blood_type: 'ab',
           is_goalkeeper: 'Ya',
-          birth_date: '2014-05-02',
-          fee_start: '2026-03',
-          year_join: 2025,
+          birth_date: '02/05/2014',
+          fee_start: '03/2026',
+          registered_on: '15/01/2025',
+          school: 'SDN 3 Cirebon',
           parent_phone: 81234567890,
         }),
         row({ name: 'Rizky', nickname: 'Rizky', class: 'Kiper', gender: 'Laki-laki' }),
@@ -83,8 +84,8 @@ describe('importStudents', () => {
     });
     const [s] = await db.select().from(students).where(eq(students.name, 'Budi Santoso'));
     const [a] = await db.select().from(academyStudents).where(eq(academyStudents.studentId, s.id));
-    expect(s).toMatchObject({ gender: 'FEMALE', bloodType: 'AB', birthDate: '2014-05-02', parentPhone: '81234567890' });
-    expect(a).toMatchObject({ classId: classA, position: 'KIPER', isGoalkeeper: true, feeStart: '2026-03-01', yearJoin: 2025 });
+    expect(s).toMatchObject({ gender: 'FEMALE', bloodType: 'AB', birthDate: '2014-05-02', parentPhone: '81234567890', school: 'SDN 3 Cirebon' });
+    expect(a).toMatchObject({ classId: classA, position: 'KIPER', isGoalkeeper: true, feeStart: '2026-03-01', registeredOn: '2025-01-15' });
     expect(res.created[1].class).toBe('Kelas Kiper');
   });
 
@@ -140,4 +141,12 @@ describe('large imports', () => {
     expect(await verifyPassword('rahasia7', pw)).toBe(true);
     expect(await verifyPassword('afkc2026', all.find((u) => u.username === res.created[0].username)!.password)).toBe(true);
   }, 60000);
+});
+
+describe('import dates', () => {
+  it('reports a date that is not DD/MM/YYYY', async () => {
+    const err = await importStudents(db, { rows: [{ _row: 2, name: 'A', nickname: 'A', class: 'A', birth_date: '31/02/2014', registered_on: 'kemarin' }] }).catch((e) => e);
+    expect(err.errors['rows.2.birth_date']).toEqual(['Tanggal harus DD/MM/YYYY, mis. 02/05/2014']);
+    expect(err.errors['rows.2.registered_on']).toEqual(['Tanggal harus DD/MM/YYYY, mis. 02/05/2014']);
+  });
 });

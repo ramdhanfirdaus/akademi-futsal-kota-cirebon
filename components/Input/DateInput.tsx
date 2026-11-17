@@ -1,5 +1,6 @@
 import React from "react";
 import { LucideIcon } from "lucide-react";
+import DateText from "./DateText";
 
 interface DateInputProps {
     value: string;
@@ -36,14 +37,8 @@ export default function DateInput({
                 </label>
             )}
 
-            <input
-                type="date"
-                value={value}
-                onChange={(e) => onChange(e.target.value)}
-                min={min}
-                max={max}
-                className="w-full bg-slate-50 border-2 border-slate-200 rounded-xl px-4 py-1.5 text-slate-700 font-semibold focus:border-laut focus:outline-none transition-all appearance-none cursor-pointer"
-            />
+            {/* DD/MM/YYYY whatever the browser language; min/max are enforced by the caller. */}
+            <DateText value={value} onChange={onChange} aria-label={label} />
         </>
     );
 }

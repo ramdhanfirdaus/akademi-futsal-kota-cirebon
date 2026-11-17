@@ -59,6 +59,15 @@ Semua pengguna bisa mengganti password sendiri di menu **My Profile**. Setelah p
 oleh admin/pelatih), semua sesi login di perangkat lain otomatis keluar.
 Menghapus siswa/pelatih menonaktifkan akunnya (data riwayat absensi & pembayaran tetap tersimpan).
 
+## Data siswa
+- **Waktu Registrasi** (DD/MM/YYYY) menggantikan Tahun Gabung. Untuk mengubah banyak siswa sekaligus: menu
+  **Siswa → Ubah Waktu Registrasi**, saring kelas/nama, centang siswa, pilih tanggal, simpan.
+- **Asal Sekolah** bisa diisi di form siswa dan di template Excel.
+- **Kelas kiper:** centang "Kelas kiper" di form Kelas (hanya satu kelas). Siswa yang "ikut latihan kiper" otomatis
+  tampil di daftar siswa, absensi, dan penilaian Kiper kelas itu, tanpa pindah dari kelas utamanya (iuran tetap di
+  kelas utama).
+- Semua tanggal ditampilkan dan diisi sebagai **DD/MM/YYYY**; bulan (mis. Mulai Iuran) diisi MM/YYYY.
+
 ## Penilaian semester & sertifikat
 Menu **Penilaian** (admin & pelatih) untuk raport semester. Nilai per aspek hanya **Cukup / Baik / Sangat Baik**
 (tanpa nilai akhir atau rata-rata). Ada dua jalur: **Pemain** dan **Kiper**. Siswa berposisi Kiper hanya

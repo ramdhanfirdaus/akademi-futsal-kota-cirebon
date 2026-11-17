@@ -53,6 +53,7 @@ export function pgConstraint(err: unknown): string | undefined {
 const CONFLICT_MESSAGES: Record<string, string> = {
   users_username_unique: 'Username sudah dipakai',
   assessment_semesters_name: 'Nama semester sudah dipakai',
+  classes_one_goalkeeper_class: 'Sudah ada kelas kiper. Hanya satu kelas yang bisa ditandai sebagai kelas kiper.',
 };
 
 export function fail(err: unknown): Response {

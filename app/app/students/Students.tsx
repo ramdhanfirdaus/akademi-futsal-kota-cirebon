@@ -7,7 +7,8 @@ import {
     Edit2,
     RotateCcw,
     Users,
-    FileSpreadsheet
+    FileSpreadsheet,
+    CalendarCog
 } from 'lucide-react';
 import {
     Class,
@@ -35,6 +36,7 @@ import {
 } from "@/components";
 import { StudentCard, StudentDetail, StudentForm } from "@/app/app/students";
 import StudentImport from './StudentImport';
+import RegistrationDateModal from './RegistrationDateModal';
 import { todayWIB } from '@/lib/date';
 import { classLabel } from '@/lib/format';
 
@@ -69,6 +71,7 @@ const Students: React.FC = () => {
     const [isSaving, setIsSaving] = useState(false);
     const [editingStudent, setEditingStudent] = useState<any>(null);
     const [isImportOpen, setIsImportOpen] = useState(false);
+    const [isRegistrationOpen, setIsRegistrationOpen] = useState(false);
     const classOptions = classes.map(cls => ({
         value: cls.id,
         label: cls.name
@@ -197,6 +200,12 @@ const Students: React.FC = () => {
                         icon: FileSpreadsheet,
                         variant: "secondary",
                         onClick: () => setIsImportOpen(true),
+                    },
+                    {
+                        label: "Ubah Waktu Registrasi",
+                        icon: CalendarCog,
+                        variant: "secondary",
+                        onClick: () => setIsRegistrationOpen(true),
                     },
                 ]}
             />
@@ -363,6 +372,13 @@ const Students: React.FC = () => {
                     onLimitChange={(limit) => setFilters(f => ({...f, limit, page: 1}))}
                 />
             </div>
+
+            <RegistrationDateModal
+                open={isRegistrationOpen}
+                onClose={() => setIsRegistrationOpen(false)}
+                onSaved={() => fetchStudents(filters)}
+                classes={classes}
+            />
 
             <StudentImport
                 open={isImportOpen}

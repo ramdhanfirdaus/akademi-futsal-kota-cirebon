@@ -10,7 +10,7 @@ describe('student template round trip', () => {
     const { rows, missing } = sheetToRows(sheet);
     expect(missing).toEqual([]);
     expect(rows).toEqual([
-      expect.objectContaining({ _row: 2, name: 'Budi Santoso', nickname: 'Budi', class: 'A', year_join: 2026, fee_start: '2026-07', gender: 'L' }),
+      expect.objectContaining({ _row: 2, name: 'Budi Santoso', nickname: 'Budi', class: 'A', registered_on: '15/07/2026', fee_start: '07/2026', school: 'SDN 1 Cirebon', gender: 'L' }),
     ]);
     const guide = (await readSheet(buffer, 'Petunjuk')) as unknown[][];
     expect(guide.flat()).toEqual(expect.arrayContaining(['Kelas yang tersedia', 'A', 'B1']));

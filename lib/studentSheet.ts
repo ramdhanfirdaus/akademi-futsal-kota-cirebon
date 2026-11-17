@@ -10,12 +10,13 @@ export const STUDENT_COLUMNS: SheetColumn[] = [
   { key: 'nickname', header: 'Nama Panggilan', required: true, width: 16, hint: 'Dipakai untuk membuat username, mis. budi01', example: 'Budi' },
   { key: 'class', header: 'Kelas', required: true, width: 14, hint: 'Nama kelas persis seperti di menu Kelas (lihat sheet Petunjuk)', example: 'A' },
   { key: 'position', header: 'Posisi', width: 12, hint: 'Anchor, Flank, Pivot, atau Kiper. Boleh kosong', example: 'Anchor' },
-  { key: 'year_join', header: 'Tahun Gabung', width: 14, hint: 'Mis. 2026. Kosong = tahun ini', example: 2026 },
-  { key: 'fee_start', header: 'Mulai Iuran', width: 14, hint: 'Bulan pertama iuran, format YYYY-MM (mis. 2026-07). Kosong = bulan ini', example: '2026-07' },
+  { key: 'registered_on', header: 'Waktu Registrasi', width: 18, hint: 'Tanggal daftar, format DD/MM/YYYY (mis. 15/07/2026). Kosong = hari ini', example: '15/07/2026' },
+  { key: 'fee_start', header: 'Mulai Iuran', width: 14, hint: 'Bulan pertama iuran, format MM/YYYY (mis. 07/2026). Kosong = bulan ini', example: '07/2026' },
+  { key: 'school', header: 'Asal Sekolah', width: 22, hint: 'Boleh kosong', example: 'SDN 1 Cirebon' },
   { key: 'password', header: 'Password', width: 14, hint: 'Kosong = afkc2026', example: '' },
   { key: 'gender', header: 'Jenis Kelamin', width: 14, hint: 'L atau P', example: 'L' },
   { key: 'birth_place', header: 'Tempat Lahir', width: 16, hint: '', example: 'Cirebon' },
-  { key: 'birth_date', header: 'Tanggal Lahir', width: 14, hint: 'Format YYYY-MM-DD (mis. 2014-05-02), atau kolom tanggal Excel', example: '2014-05-02' },
+  { key: 'birth_date', header: 'Tanggal Lahir', width: 14, hint: 'Format DD/MM/YYYY (mis. 02/05/2014), atau kolom tanggal Excel', example: '02/05/2014' },
   { key: 'blood_type', header: 'Golongan Darah', width: 14, hint: 'A, B, AB, atau O', example: 'O' },
   { key: 'parent_name', header: 'Nama Orang Tua', width: 22, hint: '', example: 'Sutrisno' },
   { key: 'parent_phone', header: 'Telepon Orang Tua', width: 18, hint: 'Tulis sebagai teks agar angka 0 di depan tidak hilang', example: '081234567890' },
@@ -36,8 +37,8 @@ const norm = (s: string) =>
     .trim();
 
 const pad = (n: number) => String(n).padStart(2, '0');
-/** Excel dates arrive as Date objects at UTC midnight. */
-const isoDate = (d: Date) => `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`;
+/** Excel dates arrive as Date objects at UTC midnight; shown back as DD/MM/YYYY like typed ones. */
+const dmy = (d: Date) => `${pad(d.getUTCDate())}/${pad(d.getUTCMonth() + 1)}/${d.getUTCFullYear()}`;
 
 export type SheetRow = Record<string, string | number | boolean> & { _row: number };
 
@@ -58,7 +59,7 @@ export function sheetToRows(sheet: unknown[][]): { rows: SheetRow[]; missing: st
       const key = keyAt[j];
       if (!key || v === null || v === undefined || v === '') return;
       let value: string | number | boolean;
-      if (v instanceof Date) value = key === 'fee_start' ? isoDate(v).slice(0, 7) : isoDate(v);
+      if (v instanceof Date) value = key === 'fee_start' ? dmy(v).slice(3) : dmy(v);
       else if (typeof v === 'number' || typeof v === 'boolean') value = v;
       else value = String(v).trim();
       if (value === '') return;

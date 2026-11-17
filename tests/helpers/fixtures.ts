@@ -54,6 +54,6 @@ export async function makeStudent(
     .values({ userId: u.id, name: opts.name ?? `Siswa ${u.id}`, nickname: opts.nickname ?? `s${u.id}` })
     .returning();
   // Fees owed since they joined, so month-based tests are not affected by today's date.
-  await db.insert(academyStudents).values({ studentId: s.id, classId: opts.classId, position: 'ANCHOR', yearJoin: 2024, feeStart: opts.feeStart ?? '2024-01-01' });
+  await db.insert(academyStudents).values({ studentId: s.id, classId: opts.classId, position: 'ANCHOR', registeredOn: '2024-01-01', feeStart: opts.feeStart ?? '2024-01-01' });
   return { studentId: s.id, userId: u.id };
 }

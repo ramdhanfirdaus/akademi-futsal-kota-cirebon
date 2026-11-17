@@ -1,12 +1,12 @@
 import 'server-only';
-import { and, asc, count, eq, ilike, isNull, type SQL } from 'drizzle-orm';
+import { and, asc, count, eq, ilike, inArray, isNull, or, type SQL } from 'drizzle-orm';
 import { z } from 'zod';
 import { academyStudents, classes, students, users } from '../db/schema';
 import type { Db } from '../db';
 import type { Actor } from '../auth';
 import { forbidden, invalid, notFound } from '../errors';
 import { monthKey, todayWIB } from '@/lib/date';
-import { chunks, id, nowIso, optDate, optMonth, optEnum, optLongText, optStr, optText, pageMeta, pageQuery, optPassword, password, reqText, yearJoin } from '../validation';
+import { chunks, id, nowIso, requiredDate, optDate, optMonth, optEnum, optLongText, optStr, optText, pageMeta, pageQuery, optPassword, password, reqText } from '../validation';
 import { hashPassword } from '../auth';
 import { deactivateUser, generateUsernames, slugBase, updateUser, withUsernameRetry, type Tx } from './users';
 
@@ -23,6 +23,7 @@ const bio = {
   parent_phone: optStr(64),
   blood_type: optEnum(BLOOD),
   disease_history: optLongText,
+  school: optText,
 };
 
 export const DEFAULT_STUDENT_PASSWORD = 'afkc2026';
@@ -30,7 +31,7 @@ export const DEFAULT_STUDENT_PASSWORD = 'afkc2026';
 const academy = {
   class_id: id,
   position: optEnum(POSITIONS), // optional: "not decided yet"
-  year_join: z.preprocess((v) => (v === '' || v === null ? undefined : v), yearJoin.optional()), // default: this year
+  registered_on: optDate, // waktu registrasi; default today (create) / unchanged (update)
   is_goalkeeper: z.boolean().optional(),
   fee_start: optMonth,
 };
@@ -61,6 +62,7 @@ const selfUpdateSchema = z.object({
   parent_phone: bio.parent_phone,
   blood_type: bio.blood_type,
   disease_history: bio.disease_history,
+  school: bio.school,
 });
 
 export type StudentDTO = Awaited<ReturnType<typeof loadStudents>>[number];
@@ -92,13 +94,15 @@ async function loadStudents(db: Tx, where: SQL | undefined, page?: { limit: numb
     parent_phone: s.parentPhone,
     blood_type: s.bloodType,
     disease_history: s.diseaseHistory,
+    school: s.school,
     created_at: s.createdAt,
     updated_at: s.updatedAt,
     username: u.username,
     status: u.status,
     class_id: a?.classId ?? null,
     position: a?.position ?? null,
-    year_join: a?.yearJoin ?? null,
+    /** Waktu registrasi, `YYYY-MM-DD`. */
+    registered_on: a?.registeredOn ?? null,
     is_goalkeeper: a?.isGoalkeeper ?? false,
     /** First month the fee is owed, `YYYY-MM`. */
     fee_start: a ? a.feeStart.slice(0, 7) : null,
@@ -108,7 +112,7 @@ async function loadStudents(db: Tx, where: SQL | undefined, page?: { limit: numb
           student_id: a.studentId,
           class_id: a.classId,
           position: a.position,
-          year_join: a.yearJoin,
+          registered_on: a.registeredOn,
           is_goalkeeper: a.isGoalkeeper,
           fee_start: a.feeStart.slice(0, 7),
           photo: a.photo,
@@ -131,7 +135,7 @@ async function assertClassExists(db: Tx, classId: number) {
   if (!c) throw invalid({ class_id: ['Kelas tidak ditemukan'] });
 }
 
-function bioColumns(d: Partial<z.infer<typeof selfUpdateSchema> & { gender: string | null }>) {
+function bioColumns(d: Partial<z.infer<typeof selfUpdateSchema> & { gender: string | null; school: string | null }>) {
   const out: Partial<typeof students.$inferInsert> = {};
   if (d.birth_place !== undefined) out.birthPlace = d.birth_place;
   if (d.birth_date !== undefined) out.birthDate = d.birth_date;
@@ -141,6 +145,7 @@ function bioColumns(d: Partial<z.infer<typeof selfUpdateSchema> & { gender: stri
   if (d.parent_phone !== undefined) out.parentPhone = d.parent_phone;
   if (d.blood_type !== undefined) out.bloodType = d.blood_type;
   if (d.disease_history !== undefined) out.diseaseHistory = d.disease_history;
+  if (d.school !== undefined) out.school = d.school;
   return out;
 }
 
@@ -149,7 +154,7 @@ export async function listStudents(db: Db, q: Record<string, string | undefined>
   const filters: SQL[] = [activeUser];
   if (q.name) filters.push(ilike(students.name, `%${q.name}%`));
   if (q.nickname) filters.push(ilike(students.nickname, `%${q.nickname}%`));
-  if (q.class && Number(q.class)) filters.push(eq(academyStudents.classId, Number(q.class)));
+  if (q.class && Number(q.class)) filters.push(await classMembers(db, Number(q.class)));
   const where = and(...filters);
 
   const [{ total }] = await db
@@ -188,8 +193,8 @@ export async function insertStudents(tx: Tx, list: NewStudent[]): Promise<{ stud
     tx,
     list.map((d) => slugBase(d.nickname, 'siswa')),
   );
-  const year = Number(todayWIB().slice(0, 4));
-  const month = `${monthKey(todayWIB())}-01`;
+  const today = todayWIB();
+  const month = `${monthKey(today)}-01`;
 
   const out: { studentId: number; username: string }[] = [];
   for (const part of chunks(list.map((d, i) => ({ d, username: usernames[i] })), 300)) {
@@ -208,7 +213,8 @@ export async function insertStudents(tx: Tx, list: NewStudent[]): Promise<{ stud
         studentId: studentId.get(userId.get(p.username)!)!,
         classId: p.d.class_id,
         position: p.d.position ?? null,
-        yearJoin: p.d.year_join ?? year,
+        registeredOn: p.d.registered_on ?? today,
+        yearJoin: Number((p.d.registered_on ?? today).slice(0, 4)),
         isGoalkeeper: p.d.is_goalkeeper ?? false,
         feeStart: p.d.fee_start ?? month,
       })),
@@ -249,7 +255,7 @@ export async function updateStudent(db: Db, actor: Actor, studentId: number, inp
     const academyValues = {
       classId: d.class_id,
       ...(d.position !== undefined ? { position: d.position } : {}),
-      yearJoin: d.year_join ?? current.academy_students?.year_join ?? Number(todayWIB().slice(0, 4)),
+      ...(d.registered_on ? { registeredOn: d.registered_on, yearJoin: Number(d.registered_on.slice(0, 4)) } : {}),
       ...(d.is_goalkeeper !== undefined ? { isGoalkeeper: d.is_goalkeeper } : {}),
       ...(d.fee_start ? { feeStart: d.fee_start } : {}),
     };
@@ -268,13 +274,54 @@ export async function deleteStudent(db: Db, studentId: number): Promise<void> {
   await deactivateUser(db, s.userId);
 }
 
-/** Active students currently assigned to a class, ordered by name. */
-export async function activeStudentsInClass(db: Tx, classId: number): Promise<{ id: number; name: string }[]> {
+/**
+ * Who trains in a class: its own students, plus — for the goalkeeper class — every student who
+ * "ikut latihan kiper". Their main class (fees, class board) does not change.
+ */
+export async function classMembers(db: Tx, classId: number): Promise<SQL> {
+  const [c] = await db.select({ keeper: classes.isGoalkeeperClass }).from(classes).where(eq(classes.id, classId));
+  const own = eq(academyStudents.classId, classId);
+  return c?.keeper ? or(own, eq(academyStudents.isGoalkeeper, true))! : own;
+}
+
+/** The current goalkeeper class id, if one is set. */
+export async function goalkeeperClassId(db: Tx): Promise<number | null> {
+  const [c] = await db
+    .select({ id: classes.id })
+    .from(classes)
+    .where(and(eq(classes.isGoalkeeperClass, true), isNull(classes.deletedAt)));
+  return c?.id ?? null;
+}
+
+/**
+ * Active students of a class, ordered by name. `withGoalkeepers` adds the goalkeeper-class
+ * trainees (attendance); without it only the class's own students (fees).
+ */
+export async function activeStudentsInClass(db: Tx, classId: number, opts: { withGoalkeepers?: boolean } = {}): Promise<{ id: number; name: string }[]> {
+  const members = opts.withGoalkeepers ? await classMembers(db, classId) : eq(academyStudents.classId, classId);
   return db
     .select({ id: students.id, name: students.name })
     .from(students)
     .innerJoin(users, eq(users.id, students.userId))
     .innerJoin(academyStudents, eq(academyStudents.studentId, students.id))
-    .where(and(activeUser, eq(academyStudents.classId, classId)))
+    .where(and(activeUser, members))
     .orderBy(asc(students.name), asc(students.id));
+}
+
+const registrationSchema = z.object({
+  student_ids: z.array(id).min(1, 'Pilih minimal satu siswa').max(1000),
+  registered_on: requiredDate,
+});
+
+/** "Ubah Waktu Registrasi": one date for many students. All or nothing. */
+export async function setRegistrationDate(db: Db, input: unknown): Promise<{ updated: number }> {
+  const d = registrationSchema.parse(input);
+  const ids = [...new Set(d.student_ids)];
+  const found = await db.select({ id: academyStudents.studentId }).from(academyStudents).where(inArray(academyStudents.studentId, ids));
+  if (found.length !== ids.length) throw invalid({ student_ids: ['Ada siswa yang tidak ditemukan'] });
+  await db
+    .update(academyStudents)
+    .set({ registeredOn: d.registered_on, yearJoin: Number(d.registered_on.slice(0, 4)), updatedAt: nowIso() })
+    .where(inArray(academyStudents.studentId, ids));
+  return { updated: ids.length };
 }

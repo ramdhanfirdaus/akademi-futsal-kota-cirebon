@@ -36,7 +36,6 @@ const studentInput = (over: Record<string, unknown> = {}) => ({
   nickname: 'Budi',
   class_id: classId,
   position: 'ANCHOR',
-  year_join: '2025',
   ...over,
 });
 

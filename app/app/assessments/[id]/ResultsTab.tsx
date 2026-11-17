@@ -3,7 +3,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Archive, Download, Send, Trash2, Undo2 } from 'lucide-react';
 
-import { BaseModal, ConfirmModal, LoadingSpinner, SearchInput, useNotification } from '@/components';
+import { BaseModal, ConfirmModal, DateText, LoadingSpinner, SearchInput, useNotification } from '@/components';
 import AssessmentService, { type PublishSummary, type ResultRow, type SemesterDTO } from '@/services/AssessmentService';
 import { apiErrorMessage } from '@/services/errors';
 import { TRACK_LABEL } from '@/lib/assessment';
@@ -149,17 +149,11 @@ export default function ResultsTab({ semester, onChange }: { semester: SemesterD
     <div className="space-y-4">
       {isAdmin && (
         <div className="flex flex-col gap-3 rounded-2xl border border-laut/10 bg-laut-muda/50 p-4 lg:flex-row lg:items-end lg:justify-between">
-          <label className="block">
+          <div className="block">
             <span className="block px-1 text-xs font-black uppercase text-laut-dalam">Tanggal sertifikat</span>
-            <input
-              type="date"
-              value={date}
-              onChange={(e) => setDate(e.target.value)}
-              onBlur={saveDate}
-              className="mt-1 rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-bold outline-none focus:border-laut"
-            />
+            <DateText value={date} onChange={setDate} onBlur={saveDate} aria-label="Tanggal sertifikat" className="mt-1 w-48" />
             <span className="block px-1 pt-1 text-xs text-slate-500">Kosong = tanggal pertama kali diterbitkan.</span>
-          </label>
+          </div>
           <div className="flex flex-col gap-2 sm:flex-row">
             {semester.status === 'DRAFT' ? (
               <button type="button" className={primary} disabled={busy} onClick={openPublish}>

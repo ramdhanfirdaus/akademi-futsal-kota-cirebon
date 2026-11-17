@@ -29,7 +29,6 @@ const input = (over: Record<string, unknown> = {}) => ({
   nickname: 'Budi',
   class_id: classId,
   position: 'ANCHOR',
-  year_join: '2026',
   ...over,
 });
 const statusOf = async (p: Promise<unknown>) => fail(await p.then(() => null, (e) => e)).status;

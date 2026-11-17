@@ -11,10 +11,10 @@ import {
     Clock,
     UserCircle,
     Activity,
-    Trophy, Shield
+    Trophy, Shield, School
 } from "lucide-react";
 import { Student } from "@/types";
-import { MONTH_KEYS } from '@/constants';
+import { formatMonth } from '@/lib/date';
 
 interface StudentDetailProps {
     student: Student;
@@ -129,6 +129,11 @@ export default function StudentDetail({
                                 label="Primary Contact"
                                 value={student.parent_phone || "-"}
                             />
+                            <InfoField
+                                icon={School}
+                                label="Asal Sekolah"
+                                value={student.school || "-"}
+                            />
                         </div>
                     </div>
 
@@ -145,13 +150,13 @@ export default function StudentDetail({
                             <div className="space-y-6">
                                 <InfoField
                                     icon={Calendar}
-                                    label="Joined Academy"
-                                    value={student.academy_students?.year_join?.toString() || "-"}
+                                    label="Waktu Registrasi"
+                                    value={formatDate(student.registered_on ?? student.academy_students?.registered_on ?? undefined)}
                                 />
                                 <InfoField
                                     icon={Calendar}
                                     label="Mulai Iuran"
-                                    value={student.fee_start ? `${MONTH_KEYS[Number(student.fee_start.slice(5, 7)) - 1]} ${student.fee_start.slice(0, 4)}` : "-"}
+                                    value={formatMonth(student.fee_start)}
                                 />
                                 <InfoField
                                     icon={Activity}

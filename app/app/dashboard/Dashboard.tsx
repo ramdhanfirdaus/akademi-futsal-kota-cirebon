@@ -185,7 +185,7 @@ const StaffDashboard: React.FC = () => {
             </div>
           </div>
 
-          <Panel title="Tahun bergabung" description="Jumlah siswa aktif menurut tahun masuk akademi.">
+          <Panel title="Tahun registrasi" description="Jumlah siswa aktif menurut tahun registrasi.">
             <BarList rows={stats.year_join.map((y) => ({ key: y.year, label: String(y.year), value: y.count }))} />
           </Panel>
         </div>

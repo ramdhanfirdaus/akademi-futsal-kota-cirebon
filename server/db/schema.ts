@@ -62,6 +62,8 @@ export const students = pgTable('students', {
   parentPhone: varchar('parent_phone', { length: 64 }),
   bloodType: bloodTypeEnum('blood_type'),
   diseaseHistory: text('disease_history'),
+  /** Asal sekolah */
+  school: varchar('school', { length: 255 }),
   ...timestamps,
 });
 
@@ -87,9 +89,11 @@ export const classes = pgTable('classes', {
   coachId: integer('coach_id')
     .notNull()
     .references(() => coaches.id, { onDelete: 'restrict' }),
+  /** Students who "ikut latihan kiper" also train here (attendance, lists, Kiper grading). At most one. */
+  isGoalkeeperClass: boolean('is_goalkeeper_class').notNull().default(false),
   deletedAt: timestamp('deleted_at', { mode: 'string' }),
   ...timestamps,
-});
+}, (t) => [uniqueIndex('classes_one_goalkeeper_class').on(t.isGoalkeeperClass).where(sql`${t.isGoalkeeperClass} and ${t.deletedAt} is null`)]);
 
 export const classSchedules = pgTable('class_schedules', {
   id: serial('id').primaryKey(),
@@ -114,7 +118,12 @@ export const academyStudents = pgTable('academy_students', {
     .references(() => classes.id, { onDelete: 'restrict' }),
   /** null = not decided yet */
   position: positionEnum('position'),
-  yearJoin: integer('year_join').notNull(),
+  /** Superseded by registeredOn; kept (nullable) so the previous app version still runs during a rollback. */
+  yearJoin: integer('year_join'),
+  /** Waktu registrasi. Defaults to the day the student is added (WIB). */
+  registeredOn: date('registered_on', { mode: 'string' })
+    .notNull()
+    .default(sql`(now() at time zone 'Asia/Jakarta')::date`),
   /** First month (YYYY-MM-01) the monthly fee is owed. Defaults to the month the student is added (WIB). */
   feeStart: date('fee_start', { mode: 'string' })
     .notNull()

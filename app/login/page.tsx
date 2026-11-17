@@ -71,7 +71,7 @@ export default function LoginPage() {
         <form onSubmit={handleSubmit} className="w-full max-w-sm space-y-5">
           <div>
             <h1 className="font-display text-5xl font-black uppercase">Masuk</h1>
-            <p className="mt-2 text-laut-dalam/75">Gunakan username dan password yang diberikan pelatih atau admin AFKC.</p>
+            <p className="mt-2 text-laut-dalam/75">Gunakan username dan password yang diberikan pelatih atau admin Akademi FKC.</p>
           </div>
 
           {error && (

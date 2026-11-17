@@ -63,7 +63,7 @@ export default function CoachForm({
             open={open}
             onClose={onClose}
             title={coach?.id ? "Edit Data Pelatih" : "Tambah Pelatih Baru"}
-            subtitle="AFKC Hub"
+            subtitle="Akademi FKC"
         >
             <form
                 onSubmit={(e) => {

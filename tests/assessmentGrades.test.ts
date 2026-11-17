@@ -8,6 +8,7 @@ import type { Actor } from '@/server/auth';
 import { fail } from '@/server/http';
 import { createSemester, saveAspects } from '@/server/services/assessments/semesters';
 import { deleteAssessment, getGradeGrid, saveGrades } from '@/server/services/assessments/grades';
+import { createClass } from '@/server/services/classes';
 
 let db: Db;
 let actor: Actor;
@@ -156,5 +157,18 @@ describe('deleteAssessment of a numbered certificate', () => {
     await db.update(assessments).set({ certificateSeq: 1 }).where(eq(assessments.id, row.id));
     expect(await status(deleteAssessment(db, row.id))).toBe(409);
     expect(await db.select().from(assessments)).toHaveLength(1);
+  });
+});
+
+describe('goalkeeper class grids', () => {
+  it('players who train as goalkeeper are graded as Kiper in the goalkeeper class, not their own class', async () => {
+    const coach = await makeCoach(db);
+    const keeper = (await createClass(db, { name: 'Kiper', coach_id: coach.coachId, is_goalkeeper_class: true })).id;
+    expect((await getGradeGrid(db, semId, keeper, 'GOALKEEPER')).rows.map((r) => r.name)).toEqual(['Caca']);
+    expect((await getGradeGrid(db, semId, classId, 'GOALKEEPER')).rows.map((r) => r.name)).toEqual(['Budi']);
+    expect((await getGradeGrid(db, semId, classId, 'PLAYER')).rows.map((r) => r.name)).toEqual(['andi', 'Caca']);
+    expect((await getGradeGrid(db, semId, keeper, 'PLAYER')).rows).toEqual([]);
+    await save([{ student_id: caca, scores: { [k1]: 'BAIK' } }], 'GOALKEEPER', keeper);
+    expect(await status(save([{ student_id: caca, scores: { [k1]: 'BAIK' } }], 'GOALKEEPER', classId))).toBe(422);
   });
 });

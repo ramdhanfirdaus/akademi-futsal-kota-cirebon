@@ -7,7 +7,7 @@ import { invalid, notFound } from '../errors';
 import { chunks, id, requiredDate } from '../validation';
 import { dayOfWeek, daysBetween, eachDate, isValidDate } from '@/lib/date';
 import { retiredOn, scheduleOn, schedulesSince } from './classes';
-import { activeStudentsInClass } from './students';
+import { activeStudentsInClass, goalkeeperClassId } from './students';
 
 export const MAX_RANGE_DAYS = 93;
 
@@ -49,7 +49,7 @@ export async function getAttendanceMatrix(db: Db, q: Record<string, string | und
   });
   const schedules = [...new Set(dates.map((d) => d.class_schedule_id))].map((id) => ({ id }));
 
-  const roster = await activeStudentsInClass(db, classId);
+  const roster = await activeStudentsInClass(db, classId, { withGoalkeepers: true });
   const present = new Set<string>();
   if (roster.length && schedules.length) {
     const rows = await db
@@ -90,12 +90,18 @@ export async function saveAttendance(db: Db, input: unknown): Promise<void> {
 
   const studentIds = [...new Set(list.map((i) => i.student_id))];
   const roster = await db
-    .select({ id: students.id, classId: academyStudents.classId })
+    .select({ id: students.id, classId: academyStudents.classId, isGoalkeeper: academyStudents.isGoalkeeper })
     .from(students)
     .innerJoin(users, eq(users.id, students.userId))
     .innerJoin(academyStudents, eq(academyStudents.studentId, students.id))
     .where(and(inArray(students.id, studentIds), eq(users.status, 'ACTIVE')));
-  const classOfStudent = new Map(roster.map((s) => [s.id, s.classId]));
+  const studentById = new Map(roster.map((s) => [s.id, s]));
+  const keeperClass = await goalkeeperClassId(db);
+  // The goalkeeper class also trains every student who "ikut latihan kiper".
+  const trainsIn = (studentId: number, classId: number) => {
+    const st = studentById.get(studentId);
+    return !!st && (st.classId === classId || (classId === keeperClass && st.isGoalkeeper));
+  };
 
   const errors: Record<string, string[]> = {};
   list.forEach((item, i) => {
@@ -103,7 +109,7 @@ export async function saveAttendance(db: Db, input: unknown): Promise<void> {
     if (!schedule) errors[`list.${i}`] = ['Jadwal tidak ditemukan'];
     else if (dayOfWeek(item.date) !== schedule.day) errors[`list.${i}`] = ['Tanggal tidak sesuai dengan hari jadwal'];
     else if (schedule.deletedAt && item.date >= retiredOn(schedule.deletedAt)!) errors[`list.${i}`] = ['Jadwal sudah tidak berlaku pada tanggal ini'];
-    else if (classOfStudent.get(item.student_id) !== schedule.classId) errors[`list.${i}`] = ['Siswa tidak terdaftar di kelas ini'];
+    else if (!trainsIn(item.student_id, schedule.classId)) errors[`list.${i}`] = ['Siswa tidak terdaftar di kelas ini'];
   });
   if (Object.keys(errors).length) throw invalid(errors);
 

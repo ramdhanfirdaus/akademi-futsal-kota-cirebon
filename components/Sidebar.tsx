@@ -38,7 +38,7 @@ export function Sidebar({ collapsed, onToggle }: { collapsed: boolean; onToggle:
         {!collapsed && (
           <>
             <img src="/logo.png" alt="" className="h-9 w-9 shrink-0" />
-            <span className="flex-1 font-display text-2xl font-black tracking-wide text-white">AFKC</span>
+            <span className="flex-1 truncate whitespace-nowrap font-display text-2xl font-black tracking-wide text-white">Akademi FKC</span>
           </>
         )}
         <button
@@ -119,7 +119,7 @@ export function useSidebarCollapsed(): [boolean, () => void] {
 export function MobileNav() {
   const { user, items, isActive, signOut, pathname } = useNav();
   const [open, setOpen] = useState(false);
-  const title = items.find((i) => isActive(i.id))?.label ?? 'AFKC';
+  const title = items.find((i) => isActive(i.id))?.label ?? 'Akademi FKC';
   // Few items (students): show them all as tabs; otherwise the primary ones.
   const tabs = items.length <= 4 ? items : items.filter((i) => i.primary).slice(0, 4);
   const rest = items.filter((i) => !tabs.includes(i));

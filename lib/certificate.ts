@@ -94,7 +94,7 @@ export type CertificateInput = {
 export async function buildCertificatePdf(input: CertificateInput): Promise<Uint8Array> {
   const doc = await PDFDocument.create();
   doc.setTitle(input.title);
-  doc.setCreator('AFKC');
+  doc.setCreator('Akademi FKC');
   const size = pageSize(input.widthPx, input.heightPx);
   const page = doc.addPage([size.width, size.height]);
   const image = input.imageType === 'image/png' ? await doc.embedPng(input.image) : await doc.embedJpg(input.image);

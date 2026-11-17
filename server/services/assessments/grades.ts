@@ -8,6 +8,7 @@ import { conflict, invalid, notFound } from '../../errors';
 import { chunks, id, nowIso } from '../../validation';
 import { eligibleTracks, formatCertificateNo, GRADES, type Grade, type Track } from '@/lib/assessment';
 import type { Tx } from '../users';
+import { classMembers, goalkeeperClassId } from '../students';
 import { lockSemester, PUBLISHED_LOCK, semesterRow, trackSchema } from './semesters';
 
 export { isComplete } from '@/lib/assessment';
@@ -31,13 +32,24 @@ export async function eligibleStudents(db: Db | Tx, classId: number, track: Trac
       username: users.username,
       position: academyStudents.position,
       isGoalkeeper: academyStudents.isGoalkeeper,
+      classId: academyStudents.classId,
     })
     .from(students)
     .innerJoin(users, eq(users.id, students.userId))
     .innerJoin(academyStudents, eq(academyStudents.studentId, students.id))
-    .where(and(eq(academyStudents.classId, classId), eq(users.status, 'ACTIVE')))
+    .where(and(await classMembers(db, classId), eq(users.status, 'ACTIVE')))
     .orderBy(asc(sql`lower(${students.name})`), asc(students.id));
-  return rows.filter((r) => eligibleTracks(r).includes(track));
+  // A player who "ikut latihan kiper" is graded as Kiper in the goalkeeper class (when there is one),
+  // and only as Pemain in their own class.
+  const keeperClass = await goalkeeperClassId(db);
+  const trainsAsKeeperElsewhere = (r: (typeof rows)[number]) => keeperClass !== null && r.isGoalkeeper && r.position !== 'KIPER';
+  return rows.filter((r) => {
+    if (!eligibleTracks(r).includes(track)) return false;
+    const ownClass = r.classId === classId;
+    if (classId === keeperClass && !ownClass) return track === 'GOALKEEPER';
+    if (track === 'GOALKEEPER' && trainsAsKeeperElsewhere(r) && classId !== keeperClass) return false;
+    return ownClass;
+  });
 }
 
 /** Aspect ids of a semester+track, in order. */

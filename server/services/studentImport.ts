@@ -7,6 +7,7 @@ import { invalid } from '../errors';
 import { zodErrors } from '../http';
 import { createSchema, insertStudents, type NewStudent } from './students';
 import { withUsernameRetry } from './users';
+import { parseDateInput, parseMonthInput } from '@/lib/date';
 
 export const MAX_IMPORT_ROWS = 500;
 /** Row 1 of the spreadsheet is the header, so data row i is spreadsheet row i + 2. */
@@ -28,6 +29,16 @@ const GENDER: Record<string, string> = { l: 'MALE', 'laki-laki': 'MALE', laki: '
 const YES = new Set(['ya', 'y', 'yes', 'true', '1', 'iya']);
 const NO = new Set(['tidak', 't', 'no', 'false', '0', '']);
 
+/** DD/MM/YYYY (or ISO) → ISO; anything unreadable is passed through so validation reports it. */
+const dateValue = (v: unknown) => {
+  const iso = parseDateInput(v);
+  return iso === undefined ? '' : (iso ?? `invalid:${text(v)}`);
+};
+const monthValue = (v: unknown) => {
+  const key = parseMonthInput(v);
+  return key === undefined ? '' : (key ?? `invalid:${text(v)}`);
+};
+
 function toInput(raw: Record<string, unknown>, classId: number | undefined): Record<string, unknown> {
   const gender = text(raw.gender).toLowerCase();
   const goalkeeper = text(raw.is_goalkeeper).toLowerCase();
@@ -37,11 +48,12 @@ function toInput(raw: Record<string, unknown>, classId: number | undefined): Rec
     class_id: classId,
     password: text(raw.password),
     position: text(raw.position).toUpperCase(),
-    year_join: text(raw.year_join),
-    fee_start: text(raw.fee_start),
+    registered_on: dateValue(raw.registered_on),
+    fee_start: monthValue(raw.fee_start),
+    school: text(raw.school),
     gender: gender ? (GENDER[gender] ?? gender) : '',
     birth_place: text(raw.birth_place),
-    birth_date: text(raw.birth_date),
+    birth_date: dateValue(raw.birth_date),
     blood_type: text(raw.blood_type).toUpperCase(),
     address: text(raw.address),
     parent_name: text(raw.parent_name),
@@ -56,6 +68,9 @@ const FRIENDLY: Record<string, string> = {
   gender: 'Jenis kelamin harus L atau P',
   blood_type: 'Golongan darah harus A, B, AB, atau O',
   is_goalkeeper: 'Isi "Ya" atau "Tidak"',
+  birth_date: 'Tanggal harus DD/MM/YYYY, mis. 02/05/2014',
+  registered_on: 'Tanggal harus DD/MM/YYYY, mis. 02/05/2014',
+  fee_start: 'Bulan harus MM/YYYY, mis. 07/2026',
 };
 
 export type ImportResult = {

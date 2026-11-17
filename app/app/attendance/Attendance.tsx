@@ -224,7 +224,7 @@ const App: React.FC = () => {
                               <div className="flex flex-col">
                                 <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">{dayName}</span>
                                 <span className={`text-lg font-black ${isToday ? 'text-laut' : 'text-slate-700'}`}>{dayNum}</span>
-                                <span className="text-[10px] text-slate-400 font-medium">{d.toLocaleDateString('id-ID', { month: 'short' })}</span>
+                                <span className="text-[10px] text-slate-400 font-medium">{date.date.slice(5, 7)}/{date.date.slice(0, 4)}</span>
                               </div>
                             </th>
                         );

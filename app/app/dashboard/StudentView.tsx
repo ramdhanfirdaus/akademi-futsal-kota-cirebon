@@ -8,7 +8,7 @@ import { DashboardService } from '@/services';
 import { apiErrorMessage } from '@/services/errors';
 import { DAYS, MONTH_KEYS } from '@/constants.tsx';
 import { LoadingSpinner, useNotification } from '@/components';
-import { dayOfWeek, todayWIB } from '@/lib/date';
+import { dayOfWeek, formatDate, todayWIB } from '@/lib/date';
 import { classLabel } from '@/lib/format';
 import LatestGradesCard from './LatestGradesCard';
 
@@ -25,8 +25,7 @@ const PAYMENT: Record<Payment, { label: string; icon: React.ReactNode; tone: str
 };
 
 function longDate(date: string) {
-  const [y, m, d] = date.split('-').map(Number);
-  return `${DAYS[dayOfWeek(date)]}, ${d} ${MONTH_KEYS[m - 1]} ${y}`;
+  return `${DAYS[dayOfWeek(date)]}, ${formatDate(date)}`;
 }
 
 function initials(name: string) {
@@ -155,7 +154,7 @@ export default function StudentView() {
               <h3 id="tunggakan" className="font-bold text-laut-dalam">
                 Iuran belum dibayar: {data.unpaid_months.length} bulan
               </h3>
-              <p className="text-sm text-slate-500">Bayar ke pelatih atau pengurus, lalu minta dicatat di AFKC.</p>
+              <p className="text-sm text-slate-500">Bayar ke pelatih atau pengurus, lalu minta dicatat di Akademi FKC.</p>
               <ul className="mt-3 flex flex-wrap gap-2">
                 {data.unpaid_months.map((m) => (
                   <li key={m} className="rounded-full border border-udang/30 bg-udang/5 px-3 py-1 text-sm font-bold text-udang-tua">

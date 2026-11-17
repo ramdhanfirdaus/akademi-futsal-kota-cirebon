@@ -5,7 +5,8 @@ import {
     FormInput,
     FormSelect,
     FormTextarea,
-    FormCheckbox
+    FormCheckbox,
+    FormDate
 } from "@/components";
 
 interface StudentFormClass {
@@ -20,10 +21,12 @@ interface StudentFormClass {
     address?: string;
     blood_type?: string;
     disease_history?: string;
+    school?: string | null;
     class_id?: number;
     position?: string | null;
     is_goalkeeper?: boolean;
-    year_join?: string;
+    /** YYYY-MM-DD */
+    registered_on?: string | null;
     /** YYYY-MM */
     fee_start?: string | null;
     parent_name?: string;
@@ -74,7 +77,7 @@ export default function StudentForm({
             open={open}
             onClose={onClose}
             title={student?.id ? "Edit Data Siswa" : "Tambah Siswa Baru"}
-            subtitle="AFKC Hub"
+            subtitle="Akademi FKC"
         >
             <form
                 onSubmit={(e) => {
@@ -121,11 +124,10 @@ export default function StudentForm({
                         onChange={(v) => handleChange("birth_place", v.target.value)}
                     />
 
-                    <FormInput
-                        type="date"
+                    <FormDate
                         label="Tanggal Lahir"
                         value={student.birth_date?.slice(0, 10) || ""}
-                        onChange={(v) => handleChange("birth_date", v.target.value)}
+                        onChange={(v) => handleChange("birth_date", v)}
                     />
                 </div>
 
@@ -144,6 +146,14 @@ export default function StudentForm({
                         onChange={(v) => handleChange("blood_type", v.target.value)}
                     />
                 </div>
+
+                <FormInput
+                    label="Asal Sekolah"
+                    placeholder="Mis. SDN 1 Cirebon"
+                    maxLength={255}
+                    value={student.school || ""}
+                    onChange={(v) => handleChange("school", v.target.value)}
+                />
 
                 <FormTextarea
                     label="Alamat"
@@ -193,21 +203,20 @@ export default function StudentForm({
                         </div>
                     </div>
 
-                    <FormInput
-                        label="Tahun Gabung"
-                        placeholder={`Kosongkan = ${new Date().getFullYear()}`}
-                        value={student.year_join || ""}
-                        onChange={(v) => handleChange("year_join", v.target.value)}
-                    />
-
-                    <div className="space-y-1">
-                        <FormInput
-                            label="Mulai Iuran"
-                            type="month"
-                            value={student.fee_start || ""}
-                            onChange={(v) => handleChange("fee_start", v.target.value)}
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <FormDate
+                            label="Waktu Registrasi"
+                            value={student.registered_on?.slice(0, 10) || ""}
+                            onChange={(v) => handleChange("registered_on", v)}
+                            hint="Kosongkan = hari ini."
                         />
-                        <p className="px-2 text-xs text-slate-500">Bulan pertama siswa wajib membayar iuran. Bulan sebelumnya tidak dihitung tunggakan.</p>
+                        <FormDate
+                            label="Mulai Iuran"
+                            mode="month"
+                            value={student.fee_start || ""}
+                            onChange={(v) => handleChange("fee_start", v)}
+                            hint="Bulan pertama wajib iuran (MM/YYYY). Bulan sebelumnya tidak dihitung tunggakan."
+                        />
                     </div>
                 </div>
 

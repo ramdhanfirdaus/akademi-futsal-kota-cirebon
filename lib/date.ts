@@ -96,17 +96,49 @@ export function monthKeysBetween(start: string, end: string): string[] {
   return out;
 }
 
-/** Indonesian long date, e.g. "01 Mei 2010". */
+/** `DD/MM/YYYY`, e.g. "01/05/2010" (accepts `YYYY-MM-DD` or a timestamp). */
 export function formatDate(date?: string | null): string {
   if (!date) return '-';
   const safe = date.slice(0, 10);
   if (!isValidDate(safe)) return '-';
-  return new Date(`${safe}T00:00:00Z`).toLocaleDateString('id-ID', {
-    day: '2-digit',
-    month: 'long',
-    year: 'numeric',
-    timeZone: 'UTC',
-  });
+  return `${safe.slice(8, 10)}/${safe.slice(5, 7)}/${safe.slice(0, 4)}`;
+}
+
+/** A month (`YYYY-MM` or its first day) as its first day in `DD/MM/YYYY`, e.g. "01/05/2026". */
+export function formatMonth(month?: string | null): string {
+  if (!month) return '-';
+  return formatDate(`${month.slice(0, 7)}-01`);
+}
+
+const pad2 = (v: string) => v.padStart(2, '0');
+
+/**
+ * Typed or spreadsheet date → `YYYY-MM-DD`. Accepts `DD/MM/YYYY` (also `-` or `.`, one-digit
+ * day/month) and `YYYY-MM-DD`. `undefined` = empty, `null` = not a valid date.
+ */
+export function parseDateInput(input: unknown): string | null | undefined {
+  const text = input === null || input === undefined ? '' : String(input).trim();
+  if (!text) return undefined;
+  let iso: string | null = null;
+  const dmy = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})$/.exec(text);
+  if (dmy) iso = `${dmy[3]}-${pad2(dmy[2])}-${pad2(dmy[1])}`;
+  else if (/^\d{4}-\d{2}-\d{2}$/.test(text)) iso = text;
+  return iso && isValidDate(iso) ? iso : null;
+}
+
+/** Typed or spreadsheet month → `YYYY-MM`. Accepts `MM/YYYY`, `DD/MM/YYYY` and `YYYY-MM`. */
+export function parseMonthInput(input: unknown): string | null | undefined {
+  const text = input === null || input === undefined ? '' : String(input).trim();
+  if (!text) return undefined;
+  const my = /^(\d{1,2})[/.-](\d{4})$/.exec(text);
+  if (my) {
+    const key = `${my[2]}-${pad2(my[1])}`;
+    return isValidDate(`${key}-01`) ? key : null;
+  }
+  const ym = /^(\d{4})-(\d{2})$/.exec(text);
+  if (ym) return isValidDate(`${text}-01`) ? text : null;
+  const d = parseDateInput(text);
+  return d ? d.slice(0, 7) : null;
 }
 
 /** Age in whole years on `today` (defaults to today in WIB). */
@@ -117,4 +149,16 @@ export function getAge(birthDate?: string | null, today: string = todayWIB()): n
   let age = Number(today.slice(0, 4)) - Number(b.slice(0, 4));
   if (today.slice(5) < b.slice(5)) age -= 1;
   return age;
+}
+
+/** While typing digits into a DD/MM/YYYY (or MM/YYYY) field, inserts the slashes. */
+export function maskDateTyping(text: string, mode: 'date' | 'month'): string {
+  const digits = text.replace(/\D/g, '').slice(0, mode === 'date' ? 8 : 6);
+  const cuts = mode === 'date' ? [2, 4] : [2];
+  let out = '';
+  for (let i = 0; i < digits.length; i++) {
+    if (cuts.includes(i)) out += '/';
+    out += digits[i];
+  }
+  return out;
 }

@@ -80,7 +80,7 @@ describe('certificate access', () => {
       class: 'Kelas B1',
       semester: '2025 Semester 2',
       number: '001/S.FKC/XII/2025',
-      published_date: '31 Desember 2025',
+      published_date: '31/12/2025',
       [`aspect:${p1}`]: 'SANGAT BAIK',
       [`aspect:${p2}`]: 'BAIK',
     });

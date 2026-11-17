@@ -19,7 +19,7 @@ const base = (over: Record<string, unknown> = {}) => ({
   nickname: 'Budi',
   class_id: classId,
   position: 'ANCHOR',
-  year_join: '2025',
+  registered_on: '2025-07-01',
   ...over,
 });
 
@@ -74,7 +74,7 @@ describe('students', () => {
       username: 'budi01',
       class_id: classId,
       position: 'ANCHOR',
-      year_join: 2025,
+      registered_on: '2025-07-01',
       is_goalkeeper: true,
       academy_students: { class_id: classId, class: { id: classId } },
     });

@@ -49,7 +49,7 @@ export async function participantStats(db: Db, today: string, q: Record<string, 
           birthDate: students.birthDate,
           classId: academyStudents.classId,
           position: academyStudents.position,
-          yearJoin: academyStudents.yearJoin,
+          registeredOn: academyStudents.registeredOn,
           feeStart: academyStudents.feeStart,
         })
         .from(students)
@@ -114,7 +114,8 @@ export async function participantStats(db: Db, today: string, q: Record<string, 
   for (const s of roster) {
     gender[s.gender ?? 'UNKNOWN'] += 1;
     positions[s.position ?? 'UNKNOWN'] += 1;
-    years.set(s.yearJoin, (years.get(s.yearJoin) ?? 0) + 1);
+    const y = Number(s.registeredOn.slice(0, 4));
+    years.set(y, (years.get(y) ?? 0) + 1);
     if (!s.birthDate) noAge += 1;
     else {
       const age = getAge(s.birthDate, today);
@@ -125,7 +126,7 @@ export async function participantStats(db: Db, today: string, q: Record<string, 
 
   return {
     month,
-    totals: { active: roster.length, new_this_year: roster.filter((s) => s.yearJoin === year).length, classes: classRows.length },
+    totals: { active: roster.length, new_this_year: roster.filter((s) => Number(s.registeredOn.slice(0, 4)) === year).length, classes: classRows.length },
     attendance: { meetings: sum(meetings), attended: sum(attended), rate: pct(sum(attended), sum(meetings)) },
     payments: { holiday: isHoliday, paid: isHoliday ? 0 : paidIds.size, unpaid: unpaid.length, not_due: notDue },
     by_class: classRows.map((c) => ({

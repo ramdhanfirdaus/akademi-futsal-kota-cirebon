@@ -212,6 +212,21 @@ const Classes: React.FC = () => {
                                 </div>
                             </div>
 
+                            <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4">
+                                <input
+                                    type="checkbox"
+                                    className="mt-0.5 h-4 w-4 accent-laut"
+                                    checked={editingClass?.is_goalkeeper_class ?? false}
+                                    onChange={e => setEditingClass({...editingClass, is_goalkeeper_class: e.target.checked})}
+                                />
+                                <span>
+                                    <span className="block text-sm font-bold text-laut-dalam">Kelas kiper</span>
+                                    <span className="block text-xs text-slate-500">
+                                        Siswa yang "ikut latihan kiper" otomatis masuk kelas ini (daftar siswa, absensi, dan penilaian Kiper), tanpa pindah dari kelas utamanya. Hanya satu kelas yang bisa jadi kelas kiper.
+                                    </span>
+                                </span>
+                            </label>
+
                             {/* Schedules Section */}
                             <div className="space-y-2">
                                 <div className="flex justify-between items-end">

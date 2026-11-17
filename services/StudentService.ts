@@ -30,6 +30,12 @@ class StudentService {
         return (response as unknown as ApiResponse<ImportResult>).data;
     }
 
+    /** "Ubah Waktu Registrasi" for many students at once; `registered_on` is YYYY-MM-DD. */
+    async setRegistrationDate(studentIds: number[], registeredOn: string): Promise<{ updated: number }> {
+        const response = await api.put("/students/registration-date", { student_ids: studentIds, registered_on: registeredOn });
+        return response.data;
+    }
+
     async deleteStudent(id: string): Promise<void> {
         await api.delete(`/students/${id}`);
     }

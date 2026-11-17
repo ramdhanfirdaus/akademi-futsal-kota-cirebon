@@ -24,6 +24,8 @@ export interface Class {
   id: number;
   name: string;
   coach_id: number;
+  /** Kelas kiper: students who "ikut latihan kiper" also train here. */
+  is_goalkeeper_class?: boolean;
   coach: Coach;
   schedules: Schedule[];
   created_at: string;
@@ -65,7 +67,8 @@ export interface AcademyStudent {
   class_id: number;
   position: string | null;
   is_goalkeeper: boolean;
-  year_join: number;
+  /** Waktu registrasi, YYYY-MM-DD. */
+  registered_on: string;
   /** First month the fee is owed, YYYY-MM. */
   fee_start: string;
   photo: string | null;
@@ -93,6 +96,10 @@ export interface Student {
 
   blood_type?: 'A' | 'B' | 'AB' | 'O';
   disease_history?: string;
+  /** Asal sekolah */
+  school?: string | null;
+  /** Waktu registrasi, YYYY-MM-DD. */
+  registered_on?: string | null;
 
   created_at: string;
   updated_at: string;

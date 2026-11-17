@@ -1,5 +1,5 @@
 import React from "react";
-import { Edit2, Trash2, Calendar, Clock, AlertCircle, User } from "lucide-react";
+import { Edit2, Trash2, Calendar, Clock, AlertCircle, User, Shield } from "lucide-react";
 import Badge from "@/components/Badge";
 import { Class } from "@/types.ts";
 import { DAYS } from "@/constants.tsx";
@@ -50,6 +50,7 @@ export default function ClassCard({
                 </div>
 
                 <Badge title={`Coach ${cls.coach.nickname}`} icon={User} />
+                {cls.is_goalkeeper_class && <Badge title="Kelas kiper" icon={Shield} />}
 
                 <div className="mt-4">
                     <p className="text-xs font-black uppercase tracking-widest pb-2">Jadwal Latihan</p>

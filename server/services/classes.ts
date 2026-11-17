@@ -25,6 +25,8 @@ const scheduleSchema = z
 const classSchema = z.object({
   name: z.string().trim().min(1).max(255),
   coach_id: id,
+  /** Kelas kiper: students who "ikut latihan kiper" also train here. */
+  is_goalkeeper_class: z.boolean().optional(),
   schedules: z.array(scheduleSchema).default([]),
 });
 
@@ -33,6 +35,7 @@ export type ClassDTO = {
   id: number;
   name: string;
   coach_id: number;
+  is_goalkeeper_class: boolean;
   coach: { id: number; name: string; nickname: string | null; username: string };
   schedules: ScheduleDTO[];
   created_at: string;
@@ -111,6 +114,7 @@ async function loadClasses(db: Tx, classId?: number): Promise<ClassDTO[]> {
     id: c.id,
     name: c.name,
     coach_id: c.coachId,
+    is_goalkeeper_class: c.isGoalkeeperClass,
     coach,
     schedules: scheds.filter((s) => s.classId === c.id).map(toScheduleDTO),
     created_at: c.createdAt,
@@ -157,7 +161,7 @@ const scheduleValues = (classId: number, s: z.infer<typeof scheduleSchema>) => (
 export async function createClass(db: Db, input: unknown): Promise<ClassDTO> {
   return db.transaction(async (tx) => {
     const d = await validate(tx, input);
-    const [c] = await tx.insert(classes).values({ name: d.name, coachId: d.coach_id }).returning();
+    const [c] = await tx.insert(classes).values({ name: d.name, coachId: d.coach_id, isGoalkeeperClass: d.is_goalkeeper_class ?? false }).returning();
     if (d.schedules.length) await tx.insert(classSchedules).values(d.schedules.map((s) => scheduleValues(c.id, s)));
     return findClass(tx, c.id);
   });
@@ -199,7 +203,10 @@ export async function updateClass(db: Db, classId: number, input: unknown): Prom
         await tx.insert(classSchedules).values(scheduleValues(classId, s));
       }
     }
-    await tx.update(classes).set({ name: d.name, coachId: d.coach_id, updatedAt: nowIso() }).where(eq(classes.id, classId));
+    await tx
+      .update(classes)
+      .set({ name: d.name, coachId: d.coach_id, ...(d.is_goalkeeper_class !== undefined && { isGoalkeeperClass: d.is_goalkeeper_class }), updatedAt: nowIso() })
+      .where(eq(classes.id, classId));
     return findClass(tx, classId);
   });
 }

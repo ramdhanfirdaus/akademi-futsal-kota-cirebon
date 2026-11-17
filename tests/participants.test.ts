@@ -26,7 +26,7 @@ beforeEach(async () => {
   ({ studentId: s3 } = await makeStudent(db, { classId: b.classId, name: 'Dimas' }));
   await db.update(students).set({ gender: 'MALE', birthDate: '2016-01-01' }).where(eq(students.id, s1)); // 10
   await db.update(students).set({ gender: 'FEMALE', birthDate: '2012-12-01' }).where(eq(students.id, s2)); // 13
-  await db.update(academyStudents).set({ position: 'KIPER', yearJoin: 2026 }).where(eq(academyStudents.studentId, s2));
+  await db.update(academyStudents).set({ position: 'KIPER', registeredOn: '2026-02-01' }).where(eq(academyStudents.studentId, s2));
   // An inactive student is ignored everywhere.
   const gone = await makeStudent(db, { classId: a.classId, name: 'Lama' });
   await db.update(users).set({ status: 'INACTIVE' }).where(eq(users.id, gone.userId));

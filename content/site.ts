@@ -4,12 +4,12 @@
  */
 export const site = {
   name: 'Akademi Futsal Kota Cirebon',
-  short: 'AFKC',
+  short: 'Akademi FKC',
   intro:
     'Tempat anak dan remaja Cirebon belajar futsal lewat latihan rutin setiap minggu, dari kelas dasar sampai kelas kiper.',
   about: [
     'Setiap siswa masuk ke satu kelas sesuai usia dan kemampuannya, lalu berlatih di hari dan jam yang tetap bersama pelatih kelasnya.',
-    'Orang tua dan siswa bisa masuk ke akun AFKC untuk melihat kehadiran latihan dan status iuran bulanan.',
+    'Orang tua dan siswa bisa masuk ke akun Akademi FKC untuk melihat kehadiran latihan dan status iuran bulanan.',
   ],
   contact: {
     address: null as string | null, // contoh: 'GOR ..., Jl. ..., Kota Cirebon'
