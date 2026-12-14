@@ -100,6 +100,8 @@ export interface Student {
   school?: string | null;
   /** Waktu registrasi, YYYY-MM-DD. */
   registered_on?: string | null;
+  /** Second class for students who "ikut latihan kiper". */
+  goalkeeper_class?: { id: number; name: string } | null;
 
   created_at: string;
   updated_at: string;
@@ -246,6 +248,8 @@ export interface StudentDashboard {
   name: string;
   nickname: string | null;
   class: { id: number; name: string } | null;
+  /** Second class for students who "ikut latihan kiper". */
+  goalkeeper_class: { id: number; name: string } | null;
   coach: { name: string; nickname: string | null; photo_url: string | null } | null;
   schedules: Schedule[];
   next_session: { date: string; start_time: string; end_time: string } | null;

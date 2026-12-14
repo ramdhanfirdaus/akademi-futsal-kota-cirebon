@@ -4,3 +4,8 @@ export function classLabel(name: string | null | undefined): string {
   if (!n) return '-';
   return /^kelas\b/i.test(n) ? n : `Kelas ${n}`;
 }
+
+/** Main class plus the goalkeeper class, e.g. "Kelas D2 & Kelas Kiper". */
+export function classLabels(main: string | null | undefined, goalkeeper: string | null | undefined): string {
+  return goalkeeper ? `${classLabel(main)} & ${classLabel(goalkeeper)}` : classLabel(main);
+}

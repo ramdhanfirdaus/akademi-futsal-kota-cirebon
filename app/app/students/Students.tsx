@@ -309,7 +309,10 @@ const Students: React.FC = () => {
                                                 title={student.birth_date ? `${getAge(student.birth_date)} Tahun` : '-'}/>
                                         </td>
                                         <td className="px-6 py-4">
-                                            <Badge title={classLabel(student.academy_students?.class?.name)}/>
+                                            <div className="flex flex-wrap gap-1.5">
+                                                <Badge title={classLabel(student.academy_students?.class?.name)}/>
+                                                {student.goalkeeper_class && <Badge title={classLabel(student.goalkeeper_class.name)}/>}
+                                            </div>
                                         </td>
                                         <td className="px-6 py-4 text-right" onClick={e => e.stopPropagation()}>
                                             <div className="flex items-center justify-center gap-1.5">

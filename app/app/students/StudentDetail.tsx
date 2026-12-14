@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { Student } from "@/types";
 import { formatMonth } from '@/lib/date';
+import { classLabels } from '@/lib/format';
 
 interface StudentDetailProps {
     student: Student;
@@ -89,7 +90,7 @@ export default function StudentDetail({
                             {/* Stats Grid */}
                             <div className="grid grid-cols-2 gap-3 mt-8 pt-8 border-t border-slate-100">
                                 <StatusBadge label="Member Status" value="Active" type="success" />
-                                <StatusBadge label="Academy Class" value={student.academy_students?.class?.name ?? "-"} type="info" />
+                                <StatusBadge label="Academy Class" value={classLabels(student.academy_students?.class?.name, student.goalkeeper_class?.name)} type="info" />
                             </div>
                         </div>
                     </div>

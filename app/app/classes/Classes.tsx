@@ -222,7 +222,7 @@ const Classes: React.FC = () => {
                                 <span>
                                     <span className="block text-sm font-bold text-laut-dalam">Kelas kiper</span>
                                     <span className="block text-xs text-slate-500">
-                                        Siswa yang "ikut latihan kiper" otomatis masuk kelas ini (daftar siswa, absensi, dan penilaian Kiper), tanpa pindah dari kelas utamanya. Hanya satu kelas yang bisa jadi kelas kiper.
+                                        Siswa yang "ikut latihan kiper" otomatis masuk kelas ini (daftar siswa, absensi, dan penilaian Kiper), tanpa pindah dari kelas utamanya. Kelas bernama "Kiper" otomatis dianggap kelas kiper selama tidak ada kelas lain yang dicentang.
                                     </span>
                                 </span>
                             </label>

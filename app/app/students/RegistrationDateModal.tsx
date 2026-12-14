@@ -6,7 +6,7 @@ import { BaseModal, DateText, useNotification } from '@/components';
 import { StudentService } from '@/services';
 import { apiErrorMessage } from '@/services/errors';
 import type { Class, Student } from '@/types.ts';
-import { classLabel } from '@/lib/format';
+import { classLabel, classLabels } from '@/lib/format';
 import { formatDate } from '@/lib/date';
 
 /** All active students of a class (or every class), page by page. */
@@ -141,7 +141,7 @@ export default function RegistrationDateModal({
                   <label className="flex cursor-pointer items-center gap-3 px-4 py-2 hover:bg-laut-muda/40">
                     <input type="checkbox" className="h-4 w-4 accent-laut" checked={selected.has(s.id)} onChange={() => toggle(s.id)} />
                     <span className="flex-1 font-bold text-laut-dalam">{s.name}</span>
-                    <span className="text-xs text-slate-500">{classLabel(s.academy_students?.class?.name)}</span>
+                    <span className="text-xs text-slate-500">{classLabels(s.academy_students?.class?.name, s.goalkeeper_class?.name)}</span>
                     <span className="w-24 text-right font-mono text-xs text-slate-500">{formatDate(s.registered_on)}</span>
                   </label>
                 </li>

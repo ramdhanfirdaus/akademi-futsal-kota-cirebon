@@ -1,5 +1,5 @@
 import 'server-only';
-import { and, asc, count, eq, ilike, inArray, isNull, or, type SQL } from 'drizzle-orm';
+import { and, asc, count, desc, eq, ilike, inArray, isNull, or, sql, type SQL } from 'drizzle-orm';
 import { z } from 'zod';
 import { academyStudents, classes, students, users } from '../db/schema';
 import type { Db } from '../db';
@@ -81,6 +81,7 @@ async function loadStudents(db: Tx, where: SQL | undefined, page?: { limit: numb
     .$dynamic();
   if (page) q = q.limit(page.limit).offset(page.offset);
   const rows = await q;
+  const keeper = await goalkeeperClass(db);
   return rows.map(({ s, u, a, c }) => ({
     id: s.id,
     user_id: s.userId,
@@ -104,6 +105,8 @@ async function loadStudents(db: Tx, where: SQL | undefined, page?: { limit: numb
     /** Waktu registrasi, `YYYY-MM-DD`. */
     registered_on: a?.registeredOn ?? null,
     is_goalkeeper: a?.isGoalkeeper ?? false,
+    /** Second class of a student who "ikut latihan kiper"; null when the main class already is the goalkeeper class. */
+    goalkeeper_class: a ? secondClass(a, keeper) : null,
     /** First month the fee is owed, `YYYY-MM`. */
     fee_start: a ? a.feeStart.slice(0, 7) : null,
     academy_students: a
@@ -279,18 +282,30 @@ export async function deleteStudent(db: Db, studentId: number): Promise<void> {
  * "ikut latihan kiper". Their main class (fees, class board) does not change.
  */
 export async function classMembers(db: Tx, classId: number): Promise<SQL> {
-  const [c] = await db.select({ keeper: classes.isGoalkeeperClass }).from(classes).where(eq(classes.id, classId));
   const own = eq(academyStudents.classId, classId);
-  return c?.keeper ? or(own, eq(academyStudents.isGoalkeeper, true))! : own;
+  return (await goalkeeperClassId(db)) === classId ? or(own, eq(academyStudents.isGoalkeeper, true))! : own;
 }
 
-/** The current goalkeeper class id, if one is set. */
-export async function goalkeeperClassId(db: Tx): Promise<number | null> {
+type ClassRef = { id: number; name: string };
+
+/** The goalkeeper class: the one ticked "Kelas kiper", otherwise a class simply named "Kiper". */
+export async function goalkeeperClass(db: Tx): Promise<ClassRef | null> {
   const [c] = await db
-    .select({ id: classes.id })
+    .select({ id: classes.id, name: classes.name })
     .from(classes)
-    .where(and(eq(classes.isGoalkeeperClass, true), isNull(classes.deletedAt)));
-  return c?.id ?? null;
+    .where(and(isNull(classes.deletedAt), or(eq(classes.isGoalkeeperClass, true), sql`${classes.name} ~* '^[[:space:]]*(kelas[[:space:]]+)?kiper[[:space:]]*$'`)))
+    .orderBy(desc(classes.isGoalkeeperClass), asc(classes.id))
+    .limit(1);
+  return c ?? null;
+}
+
+export async function goalkeeperClassId(db: Tx): Promise<number | null> {
+  return (await goalkeeperClass(db))?.id ?? null;
+}
+
+/** The goalkeeper class as a student's second class, if they train there besides their own class. */
+export function secondClass(a: { classId: number; isGoalkeeper: boolean }, keeper: ClassRef | null): ClassRef | null {
+  return keeper && a.isGoalkeeper && a.classId !== keeper.id ? keeper : null;
 }
 
 /**

@@ -10,6 +10,8 @@ import { activeStudentsInClass, createStudent, getStudent, listStudents, setRegi
 import { createClass, updateClass } from '@/server/services/classes';
 import { getAttendanceMatrix, saveAttendance } from '@/server/services/attendance';
 import { todayWIB } from '@/lib/date';
+import { classLabels } from '@/lib/format';
+import { studentDashboard } from '@/server/services/dashboard';
 
 let db: Db;
 let admin: Actor;
@@ -90,5 +92,42 @@ describe('goalkeeper class', () => {
     const scheduleId = m.dates[0].class_schedule_id;
     await saveAttendance(db, { list: [{ student_id: andi, class_schedule_id: scheduleId, date: '2026-11-11', is_present: true }] });
     expect(await status(saveAttendance(db, { list: [{ student_id: budi, class_schedule_id: scheduleId, date: '2026-11-11', is_present: true }] }))).toBe(422);
+  });
+});
+
+describe('double class (main + goalkeeper)', () => {
+  const trainAsKeeper = (studentId: number) => db.update(academyStudents).set({ isGoalkeeper: true }).where(eq(academyStudents.studentId, studentId));
+
+  it('a class named KIPER is the goalkeeper class without being ticked; a ticked class wins', async () => {
+    const { classId: named } = await makeClass(db, { coachId, name: 'KIPER' });
+    const { studentId } = await makeStudent(db, { classId, name: 'Andi' });
+    await trainAsKeeper(studentId);
+    expect((await listStudents(db, { class: String(named) })).items.map((s) => s.name)).toEqual(['Andi']);
+    const ticked = await createClass(db, { name: 'Penjaga Gawang', coach_id: coachId, is_goalkeeper_class: true });
+    expect((await listStudents(db, { class: String(named) })).items).toEqual([]);
+    expect((await listStudents(db, { class: String(ticked.id) })).items.map((s) => s.name)).toEqual(['Andi']);
+  });
+
+  it('students carry both classes; others only their own', async () => {
+    const { classId: keeper } = await makeClass(db, { coachId, name: 'Kelas Kiper' });
+    const andi = await makeStudent(db, { classId, name: 'Andi' });
+    const budi = await makeStudent(db, { classId, name: 'Budi' });
+    const caca = await makeStudent(db, { classId: keeper, name: 'Caca' });
+    await trainAsKeeper(andi.studentId);
+    await trainAsKeeper(caca.studentId); // already in the goalkeeper class: not listed twice
+    const items = (await listStudents(db, {})).items;
+    expect(items.map((s) => [s.name, s.academy_students?.class?.name, s.goalkeeper_class?.name ?? null])).toEqual([
+      ['Andi', 'D2', 'Kelas Kiper'],
+      ['Budi', 'D2', null],
+      ['Caca', 'Kelas Kiper', null],
+    ]);
+    const dash = async (userId: number) => (await studentDashboard(db, { userId, role: 'STUDENT', username: 'x' }, '2026-11-18')).goalkeeper_class;
+    expect(await dash(andi.userId)).toEqual({ id: keeper, name: 'Kelas Kiper' });
+    expect(await dash(budi.userId)).toBeNull();
+  });
+
+  it('classLabels joins both names', () => {
+    expect(classLabels('D2', 'KIPER')).toBe('Kelas D2 & Kelas KIPER');
+    expect(classLabels('D2', null)).toBe('Kelas D2');
   });
 });

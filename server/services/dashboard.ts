@@ -8,6 +8,7 @@ import { addDays, dayOfWeek, eachDate, monthKey, monthKeysBetween } from '@/lib/
 import { activeSchedulesForClass, retiredOn, type ScheduleDTO } from './classes';
 import { holidayMonthKeys } from './holidays';
 import { coachPhotoUrl } from './coaches';
+import { goalkeeperClass, secondClass } from './students';
 
 /**
  * Expected meetings vs. attended meetings in [start, end], skipping holiday months,
@@ -81,7 +82,7 @@ export async function dashboardSummary(db: Db, today: string) {
 
 export async function studentDashboard(db: Db, actor: Actor, today: string) {
   const [s] = await db
-    .select({ id: students.id, classId: academyStudents.classId, className: classes.name, classDeleted: classes.deletedAt, feeStart: academyStudents.feeStart })
+    .select({ id: students.id, classId: academyStudents.classId, className: classes.name, classDeleted: classes.deletedAt, feeStart: academyStudents.feeStart, isGoalkeeper: academyStudents.isGoalkeeper })
     .from(students)
     .leftJoin(academyStudents, eq(academyStudents.studentId, students.id))
     .leftJoin(classes, eq(classes.id, academyStudents.classId))
@@ -119,6 +120,7 @@ export async function studentDashboard(db: Db, actor: Actor, today: string) {
     name: profile.name,
     nickname: profile.nickname,
     class: hasClass ? { id: s.classId!, name: s.className! } : null,
+    goalkeeper_class: hasClass ? secondClass({ classId: s.classId!, isGoalkeeper: s.isGoalkeeper ?? false }, await goalkeeperClass(db)) : null,
     coach,
     schedules,
     next_session: nextSession(schedules, today, new Set(await holidayMonthKeys(db, today, addDays(today, 120)))),
