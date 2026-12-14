@@ -38,7 +38,7 @@ export function Sidebar({ collapsed, onToggle }: { collapsed: boolean; onToggle:
         {!collapsed && (
           <>
             <img src="/logo.png" alt="" className="h-9 w-9 shrink-0" />
-            <span className="flex-1 truncate whitespace-nowrap font-display text-2xl font-black tracking-wide text-white">Akademi FKC</span>
+            <span className="flex-1 whitespace-nowrap font-display text-xl font-black text-white">Akademi FKC</span>
           </>
         )}
         <button
