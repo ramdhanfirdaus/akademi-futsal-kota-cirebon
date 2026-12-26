@@ -1,12 +1,12 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Key, Save, Shield } from 'lucide-react';
 import { useSelector } from 'react-redux';
 import { RootState } from '@/store';
-import { ProfileService } from '@/services';
+import { ProfileService, StudentService } from '@/services';
 import { apiErrorMessage } from '@/services/errors';
-import { AppHeader, useNotification } from '@/components';
+import { AppHeader, StudentPhotoPicker, useNotification, type PhotoChange } from '@/components';
 import PasswordInput from '@/components/Input/PasswordInput';
 
 const ROLE_LABEL: Record<string, string> = { ADMIN: 'Admin', COACH: 'Pelatih', STUDENT: 'Siswa' };
@@ -44,9 +44,13 @@ const Profile: React.FC = () => {
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
         <div className="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 flex flex-col items-center h-fit">
-          <div className="w-28 h-28 bg-laut-muda rounded-full flex items-center justify-center text-3xl font-bold text-laut border-4 border-white shadow-md uppercase">
-            {user?.username?.charAt(0) ?? '?'}
-          </div>
+          {user?.role === 'STUDENT' && user.student_id ? (
+            <MyPhoto studentId={user.student_id} name={user.username} />
+          ) : (
+            <div className="w-28 h-28 bg-laut-muda rounded-full flex items-center justify-center text-3xl font-bold text-laut border-4 border-white shadow-md uppercase">
+              {user?.username?.charAt(0) ?? '?'}
+            </div>
+          )}
           <h3 className="mt-4 font-bold text-slate-800 text-lg">{user?.username}</h3>
           <p className="text-sm text-slate-500 flex items-center gap-1">
             <Shield size={14} /> {user ? ROLE_LABEL[user.role] ?? user.role : '-'}
@@ -88,3 +92,46 @@ const Profile: React.FC = () => {
 };
 
 export default Profile;
+
+/** A student's own photo: pick (shrunk in the browser), then save; or remove. */
+function MyPhoto({ studentId, name }: { studentId: number; name: string }) {
+  const { showNotification } = useNotification();
+  const [url, setUrl] = useState<string | null>(null);
+  const [change, setChange] = useState<PhotoChange>(null);
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    StudentService.getStudent(studentId).then((s) => setUrl(s.photo_url ?? null)).catch(() => setUrl(null));
+  }, [studentId]);
+
+  const save = async () => {
+    if (!change) return;
+    setSaving(true);
+    try {
+      const s = change === 'remove' ? await StudentService.removePhoto(studentId) : await StudentService.setPhoto(studentId, change);
+      setUrl(s.photo_url ?? null);
+      setChange(null);
+      showNotification({ type: 'success', message: change === 'remove' ? 'Foto dihapus' : 'Foto disimpan' });
+    } catch (e) {
+      showNotification({ type: 'error', message: apiErrorMessage(e, 'Foto gagal disimpan') });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div className="w-full space-y-3">
+      <StudentPhotoPicker name={name} currentUrl={url} change={change} onChange={setChange} disabled={saving} stacked />
+      {change && (
+        <button
+          type="button"
+          onClick={save}
+          disabled={saving}
+          className="w-full rounded-xl bg-laut-dalam px-4 py-2.5 text-sm font-bold text-white hover:bg-laut disabled:bg-slate-300"
+        >
+          {saving ? 'Menyimpan…' : change === 'remove' ? 'Hapus foto' : 'Simpan foto'}
+        </button>
+      )}
+    </div>
+  );
+}

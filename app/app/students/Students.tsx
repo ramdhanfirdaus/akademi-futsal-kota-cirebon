@@ -26,6 +26,7 @@ import {
     EmptyState,
     BaseButton,
     AppHeader,
+    StudentAvatar,
     SearchInput,
     SelectInput,
     LoadingSpinner,
@@ -151,13 +152,19 @@ const Students: React.FC = () => {
 
         setIsSaving(true);
         try {
-            if (editingStudent.id) {
-                await StudentService.updateStudent(editingStudent.id, editingStudent);
-                showNotification({ type: 'success', message: 'Berhasil memperbaharui siswa',})
-            } else {
-                await StudentService.createStudent(editingStudent);
-                showNotification({ type: 'success', message: 'Berhasil menambahkan siswa',})
+            const { photo_change, ...payload } = editingStudent;
+            const saved = editingStudent.id
+                ? await StudentService.updateStudent(editingStudent.id, payload)
+                : await StudentService.createStudent(payload);
+            // The photo is saved after the student exists, so a new student can get one too.
+            const id = saved?.id ?? editingStudent.id;
+            try {
+                if (photo_change === 'remove') await StudentService.removePhoto(id);
+                else if (photo_change) await StudentService.setPhoto(id, photo_change);
+            } catch (e) {
+                showNotification({ type: 'error', message: `Data siswa tersimpan, tetapi foto gagal disimpan: ${apiErrorMessage(e)}` });
             }
+            showNotification({ type: 'success', message: editingStudent.id ? 'Berhasil memperbaharui siswa' : 'Berhasil menambahkan siswa' })
             setIsFormOpen(false);
             setEditingStudent(null);
             fetchStudents(filters);
@@ -298,6 +305,7 @@ const Students: React.FC = () => {
                                     >
                                         <td className="px-6 py-4">
                                             <div className="flex items-center gap-3">
+                                                <StudentAvatar name={student.name} src={student.photo_thumb_url} size={36} />
                                                 <div>
                                                     <p className="font-bold text-slate-800 text-sm">{student.name}</p>
                                                     <p className="text-sm text-slate-400 font-medium">{student.nickname}</p>

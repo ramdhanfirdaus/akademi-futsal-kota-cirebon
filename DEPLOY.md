@@ -177,7 +177,8 @@ Setiap kali ada perubahan kode:
    Contoh: fitur Penilaian menambah migrasi `0006_assessments` (tabel semester, aspek, template, nilai).
    Jalankan migrasi ini (dan `0005_optional_position` bila belum) ke Neon sebelum merilis fitur itu.
    Lalu `0007_student_data` menambah Asal Sekolah, Waktu Registrasi (data lama diisi 01/01/tahun gabung)
-   dan tanda Kelas Kiper. `npm run db:migrate` menjalankan semua yang belum ada sekaligus.
+   dan tanda Kelas Kiper; `0008_student_photo` menambah foto siswa. `npm run db:migrate` menjalankan semua
+   yang belum ada sekaligus.
 
 2. Pastikan test lolos: `npm test`
 3. Coba dulu sebagai draft dengan `netlify deploy`, lalu rilis dengan `netlify deploy --prod`.

@@ -25,9 +25,10 @@ export function slugBase(nickname: string | null | undefined, fallback: 'siswa' 
  * Usernames for many new accounts at once (`budi01`, `budi02`, …), with one lookup per 100 distinct
  * bases instead of one per account. Returned in the same order as `bases`.
  */
-export async function generateUsernames(tx: Tx, bases: string[]): Promise<string[]> {
+export async function generateUsernames(tx: Tx, bases: string[], reserved: string[] = []): Promise<string[]> {
   const distinct = [...new Set(bases)];
-  const taken = new Set<string>();
+  // `reserved`: usernames chosen by hand in the same batch, so generated ones never collide with them.
+  const taken = new Set<string>(reserved);
   for (let i = 0; i < distinct.length; i += 100) {
     const part = distinct.slice(i, i + 100);
     const rows = await tx

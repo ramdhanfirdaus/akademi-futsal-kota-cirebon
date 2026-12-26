@@ -60,6 +60,7 @@ export default function StudentView() {
       <section className="overflow-hidden rounded-2xl bg-pantai text-laut-dalam">
         <div className="grid gap-6 p-5 md:grid-cols-[1.4fr_1fr] md:p-8">
           <div>
+            {data.photo_url && <img src={data.photo_url} alt="" className="mb-3 h-16 w-16 rounded-full border-4 border-white/70 object-cover shadow-md" />}
             <p className="text-sm font-bold">{data.class ? classLabels(data.class.name, data.goalkeeper_class?.name) : 'Belum terdaftar di kelas'}</p>
             <h2 className="mt-1 font-display text-5xl font-black uppercase leading-none md:text-6xl">Halo, {firstName}!</h2>
             <div className="mt-5 flex items-start gap-3">

@@ -5,7 +5,7 @@ import { classes, coaches, users } from '../db/schema';
 import type { Db } from '../db';
 import type { Actor } from '../auth';
 import { forbidden, notFound } from '../errors';
-import { imageData, nowIso, optLongText, optText, pageMeta, pageQuery, optPassword, password, reqText } from '../validation';
+import { imageData, nowIso, optLongText, optText, pageMeta, pageQuery, optPassword, password, reqText, usernameInput } from '../validation';
 import { createUser, deactivateUser, generateUsername, slugBase, updateUser, withUsernameRetry, type Tx } from './users';
 
 const activeUser = eq(users.status, 'ACTIVE');
@@ -24,6 +24,7 @@ const certificationsInput = z
 const profile = { experience: optLongText, certifications: certificationsInput, photo: photoInput };
 
 const createSchema = z.object({
+  username: usernameInput,
   password,
   name: reqText,
   nickname: optText,
@@ -31,7 +32,7 @@ const createSchema = z.object({
 });
 
 const updateSchema = z.object({
-  username: z.preprocess((v) => (v === '' ? undefined : v), z.string().trim().regex(/^[a-z0-9._]{3,64}$/).optional()),
+  username: usernameInput,
   password: optPassword,
   name: reqText,
   nickname: optText,
@@ -158,7 +159,7 @@ export async function createCoach(db: Db, input: unknown): Promise<CoachDTO> {
   const d = createSchema.parse(input);
   return withUsernameRetry(() => db.transaction(async (tx) => {
     const source = d.nickname || d.name.split(/\s+/)[0];
-    const username = await generateUsername(tx, slugBase(source, 'pelatih'));
+    const username = d.username ?? (await generateUsername(tx, slugBase(source, 'pelatih')));
     const user = await createUser(tx, { username, password: d.password, role: 'COACH' });
     const [c] = await tx
       .insert(coaches)

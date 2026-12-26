@@ -81,3 +81,12 @@ export const imageData = (maxBytes: number) =>
       return { type, bytes: Buffer.from(b64, 'base64') };
     })
     .refine((p) => p.bytes.length <= maxBytes, `Ukuran foto maksimal ${Math.round(maxBytes / 1024)} KB`);
+
+/** Optional username (empty = generate on create / keep on edit); stored in lower case. */
+export const usernameInput = z.preprocess(
+  (v) => (v === '' || v === null ? undefined : typeof v === 'string' ? v.trim().toLowerCase() : v),
+  z
+    .string()
+    .regex(/^[a-z0-9._]{3,64}$/, 'Username 3–64 karakter: huruf kecil, angka, titik (.), atau garis bawah (_), tanpa spasi')
+    .optional(),
+);

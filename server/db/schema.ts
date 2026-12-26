@@ -64,6 +64,10 @@ export const students = pgTable('students', {
   diseaseHistory: text('disease_history'),
   /** Asal sekolah */
   school: varchar('school', { length: 255 }),
+  /** Profile photo (~400 px) and list thumbnail (~96 px), resized in the browser before upload. */
+  photo: bytea('photo'),
+  photoThumb: bytea('photo_thumb'),
+  photoType: varchar('photo_type', { length: 32 }),
   ...timestamps,
 });
 

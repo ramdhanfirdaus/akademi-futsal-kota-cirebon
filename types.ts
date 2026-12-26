@@ -102,6 +102,9 @@ export interface Student {
   registered_on?: string | null;
   /** Second class for students who "ikut latihan kiper". */
   goalkeeper_class?: { id: number; name: string } | null;
+  /** Profile photo (~400 px) and list thumbnail (~96 px), or null. */
+  photo_url?: string | null;
+  photo_thumb_url?: string | null;
 
   created_at: string;
   updated_at: string;
@@ -247,6 +250,7 @@ export interface DashboardSummary {
 export interface StudentDashboard {
   name: string;
   nickname: string | null;
+  photo_url: string | null;
   class: { id: number; name: string } | null;
   /** Second class for students who "ikut latihan kiper". */
   goalkeeper_class: { id: number; name: string } | null;

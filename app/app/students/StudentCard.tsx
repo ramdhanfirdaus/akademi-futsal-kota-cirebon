@@ -3,6 +3,7 @@ import { ChevronRight, Edit2, Trash2 } from "lucide-react";
 import { BaseButton } from "@/components";
 import { Student } from "@/types.ts";
 import { classLabels } from '@/lib/format';
+import StudentAvatar from '@/components/StudentAvatar';
 
 interface StudentCardProps {
     student: Student;
@@ -25,6 +26,7 @@ export default function StudentCard({
             className="bg-white p-4 rounded-2xl border border-slate-100 shadow-md active:scale-[0.98] transition-all hover:border-laut/40"
         >
             <div className="flex items-center gap-3">
+                <StudentAvatar name={student.name} src={student.photo_thumb_url} size={40} />
                 <div className="flex-1 overflow-hidden">
                     <h4 className="font-bold text-slate-800 truncate text-sm">{student.name}</h4>
                     <p className="text-xs text-slate-400 truncate">{student.nickname} •

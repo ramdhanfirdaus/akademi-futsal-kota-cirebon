@@ -104,12 +104,17 @@ export default function CoachForm({
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <FormInput
-                        label="Username"
-                        disabled
-                        value={coach.username || "(dibuat otomatis)"}
-                        onChange={() => {}}
-                    />
+                    <div className="space-y-1">
+                        <FormInput
+                            label="Username"
+                            placeholder={coach.id ? "" : "Kosongkan = dibuat otomatis"}
+                            autoComplete="off"
+                            maxLength={64}
+                            value={coach.username || ""}
+                            onChange={(v) => setCoach({ ...coach, username: v.target.value.toLowerCase().replace(/\s/g, "") })}
+                        />
+                        <p className="px-2 text-xs text-slate-500">Huruf kecil, angka, titik, atau garis bawah. Dipakai untuk masuk.</p>
+                    </div>
 
                     <FormInput
                         label="Password"

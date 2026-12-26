@@ -73,3 +73,21 @@ describe('admins', () => {
     expect((await listAdmins(db, {})).meta.total).toBe(1);
   });
 });
+
+describe('coach username', () => {
+  it('can be chosen when adding and changed when editing, in lower case', async () => {
+    const c = await createCoach(db, { name: 'Fathur Rizki', password: 'rahasia1', username: 'Coach.Fathur' });
+    expect(c.username).toBe('coach.fathur');
+    const e = await updateCoach(db, admin, c.id, { name: 'Fathur Rizki', username: 'fathur_fkc' });
+    expect(e.username).toBe('fathur_fkc');
+    expect((await updateCoach(db, admin, c.id, { name: 'Fathur Rizki', username: '' })).username).toBe('fathur_fkc');
+  });
+
+  it('rejects a taken or invalid username', async () => {
+    await createCoach(db, { name: 'A', password: 'rahasia1', username: 'pelatih.a' });
+    const err = await createCoach(db, { name: 'B', password: 'rahasia1', username: 'pelatih.a' }).catch((e) => e);
+    const { fail } = await import('@/server/http');
+    expect(fail(err).status).toBe(409);
+    expect(fail(await createCoach(db, { name: 'C', password: 'rahasia1', username: 'pak budi' }).catch((e) => e)).status).toBe(422);
+  });
+});

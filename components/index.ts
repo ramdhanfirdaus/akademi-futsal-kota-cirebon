@@ -12,6 +12,8 @@ export { default as SelectInput } from './Input/SelectInput.tsx';
 export { default as DateInput } from './Input/DateInput.tsx';
 export { default as DateText } from './Input/DateText.tsx';
 export { default as FormDate } from './Form/FormDate.tsx';
+export { default as StudentAvatar } from './StudentAvatar.tsx';
+export { default as StudentPhotoPicker, type PhotoChange } from './StudentPhotoPicker.tsx';
 
 export { default as FormInput } from './Form/FormInput.tsx';
 export { default as FormSelect } from './Form/FormSelect.tsx';

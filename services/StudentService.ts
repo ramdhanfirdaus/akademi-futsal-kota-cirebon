@@ -36,6 +36,22 @@ class StudentService {
         return response.data;
     }
 
+    async getStudent(id: number): Promise<Student> {
+        const response = await api.get(`/students/${id}`);
+        return response.data;
+    }
+
+    /** `photo` and `thumb` are data URLs already shrunk in the browser (see studentPhotoPair). */
+    async setPhoto(id: number, pair: { photo: string; thumb: string }): Promise<Student> {
+        const response = await api.put(`/students/${id}/photo`, pair);
+        return response.data;
+    }
+
+    async removePhoto(id: number): Promise<Student> {
+        const response = await api.delete(`/students/${id}/photo`);
+        return response.data;
+    }
+
     async deleteStudent(id: string): Promise<void> {
         await api.delete(`/students/${id}`);
     }

@@ -12,9 +12,11 @@ export default function FormInput({
     className = "",
     ...props
 }: FormInputProps) {
+    const autoId = React.useId();
+    const inputId = props.id ?? autoId;
     return (
         <div className="space-y-1">
-            <label className="text-sm font-black uppercase px-2">
+            <label htmlFor={inputId} className="text-sm font-black uppercase px-2">
                 {label}
                 {required && <span className="text-red-500"> *</span>}
             </label>
@@ -30,6 +32,7 @@ export default function FormInput({
                 `}
                 required={required}
                 {...props}
+                id={inputId}
             />
         </div>
     );

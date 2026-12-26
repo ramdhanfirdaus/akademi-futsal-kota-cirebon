@@ -6,13 +6,18 @@ import {
     FormSelect,
     FormTextarea,
     FormCheckbox,
-    FormDate
+    FormDate,
+    StudentPhotoPicker,
+    type PhotoChange
 } from "@/components";
 
 interface StudentFormClass {
     id?: number;
     username?: string;
     password?: string;
+    photo_url?: string | null;
+    /** Pending photo change, saved together with the form. */
+    photo_change?: PhotoChange;
     name?: string;
     nickname?: string;
     birth_place?: string;
@@ -85,13 +90,25 @@ export default function StudentForm({
                 }}
                 className="p-6 space-y-5 max-h-[80vh] overflow-y-auto"
             >
+                <StudentPhotoPicker
+                    name={student.name || ""}
+                    currentUrl={student.photo_url}
+                    change={student.photo_change ?? null}
+                    onChange={(c) => handleChange("photo_change", c)}
+                />
+
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <FormInput
-                        label="Username"
-                        disabled
-                        value={student.username || "(dibuat otomatis)"}
-                        onChange={() => {}}
-                    />
+                    <div className="space-y-1">
+                        <FormInput
+                            label="Username"
+                            placeholder={student.id ? "" : "Kosongkan = dibuat otomatis"}
+                            autoComplete="off"
+                            maxLength={64}
+                            value={student.username || ""}
+                            onChange={(v) => handleChange("username", v.target.value.toLowerCase().replace(/\s/g, ""))}
+                        />
+                        <p className="px-2 text-xs text-slate-500">Huruf kecil, angka, titik, atau garis bawah. Dipakai siswa untuk masuk.</p>
+                    </div>
 
                     <FormInput
                         label="Password"

@@ -57,8 +57,8 @@ export default function StudentDetail({
                             <div className="flex justify-center">
                                 <div className="-mt-16 w-32 h-32 rounded-[2.5rem] bg-white p-1.5 shadow-xl">
                                     <div className="w-full h-full rounded-[2.2rem] bg-slate-100 flex items-center justify-center overflow-hidden border border-slate-200 relative group">
-                                        {student.academy_students?.photo ? (
-                                            <img src={student.academy_students.photo} alt={student.name} className="w-full h-full object-cover" />
+                                        {student.photo_url ? (
+                                            <img src={student.photo_url} alt={student.name} className="w-full h-full object-cover" />
                                         ) : (
                                             <span className="text-4xl font-black text-slate-300">
                                                 {student.name.charAt(0)}

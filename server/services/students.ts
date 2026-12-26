@@ -1,12 +1,12 @@
 import 'server-only';
-import { and, asc, count, desc, eq, ilike, inArray, isNull, or, sql, type SQL } from 'drizzle-orm';
+import { and, asc, count, desc, eq, getTableColumns, ilike, inArray, isNull, or, sql, type SQL } from 'drizzle-orm';
 import { z } from 'zod';
 import { academyStudents, classes, students, users } from '../db/schema';
 import type { Db } from '../db';
 import type { Actor } from '../auth';
 import { forbidden, invalid, notFound } from '../errors';
 import { monthKey, todayWIB } from '@/lib/date';
-import { chunks, id, nowIso, requiredDate, optDate, optMonth, optEnum, optLongText, optStr, optText, pageMeta, pageQuery, optPassword, password, reqText } from '../validation';
+import { chunks, id, nowIso, requiredDate, optDate, optMonth, optEnum, optLongText, optStr, optText, pageMeta, pageQuery, optPassword, password, reqText, usernameInput } from '../validation';
 import { hashPassword } from '../auth';
 import { deactivateUser, generateUsernames, slugBase, updateUser, withUsernameRetry, type Tx } from './users';
 
@@ -37,6 +37,7 @@ const academy = {
 };
 
 export const createSchema = z.object({
+  username: usernameInput,
   password: z.preprocess((v) => (v === '' || v === null ? undefined : v), password.optional()), // default afkc2026
   name: reqText,
   nickname: reqText,
@@ -45,7 +46,7 @@ export const createSchema = z.object({
 });
 
 const staffUpdateSchema = z.object({
-  username: z.preprocess((v) => (v === '' ? undefined : v), z.string().trim().regex(/^[a-z0-9._]{3,64}$/).optional()),
+  username: usernameInput,
   password: optPassword,
   name: reqText,
   nickname: optText,
@@ -69,9 +70,15 @@ export type StudentDTO = Awaited<ReturnType<typeof loadStudents>>[number];
 
 const activeUser = eq(users.status, 'ACTIVE');
 
+// Every student column except the photo bytes, which only getStudentPhoto reads.
+const { photo: _photo, photoThumb: _photoThumb, ...studentColumns } = getTableColumns(students);
+
+export const studentPhotoUrl = (studentId: number, version: string, size: 'full' | 'thumb' = 'full') =>
+  `/api/students/${studentId}/photo?${size === 'thumb' ? 'size=thumb&' : ''}v=${encodeURIComponent(version)}`;
+
 async function loadStudents(db: Tx, where: SQL | undefined, page?: { limit: number; offset: number }) {
   let q = db
-    .select({ s: students, u: users, a: academyStudents, c: { id: classes.id, name: classes.name } })
+    .select({ s: studentColumns, hasPhoto: sql<boolean>`${students.photo} is not null`, u: users, a: academyStudents, c: { id: classes.id, name: classes.name } })
     .from(students)
     .innerJoin(users, eq(users.id, students.userId))
     .leftJoin(academyStudents, eq(academyStudents.studentId, students.id))
@@ -82,7 +89,7 @@ async function loadStudents(db: Tx, where: SQL | undefined, page?: { limit: numb
   if (page) q = q.limit(page.limit).offset(page.offset);
   const rows = await q;
   const keeper = await goalkeeperClass(db);
-  return rows.map(({ s, u, a, c }) => ({
+  return rows.map(({ s, hasPhoto, u, a, c }) => ({
     id: s.id,
     user_id: s.userId,
     name: s.name,
@@ -96,6 +103,9 @@ async function loadStudents(db: Tx, where: SQL | undefined, page?: { limit: numb
     blood_type: s.bloodType,
     disease_history: s.diseaseHistory,
     school: s.school,
+    /** Cache-busted photo URLs, or null when there is no photo. */
+    photo_url: hasPhoto ? studentPhotoUrl(s.id, s.updatedAt) : null,
+    photo_thumb_url: hasPhoto ? studentPhotoUrl(s.id, s.updatedAt, 'thumb') : null,
     created_at: s.createdAt,
     updated_at: s.updatedAt,
     username: u.username,
@@ -192,10 +202,13 @@ export async function insertStudents(tx: Tx, list: NewStudent[]): Promise<{ stud
   if (!list.length) return [];
   const passwords = [...new Set(list.map((d) => d.password ?? DEFAULT_STUDENT_PASSWORD))];
   const hashes = new Map(await Promise.all(passwords.map(async (p) => [p, await hashPassword(p)] as const)));
-  const usernames = await generateUsernames(
+  const chosen = list.flatMap((d) => (d.username ? [d.username] : []));
+  const generated = await generateUsernames(
     tx,
     list.map((d) => slugBase(d.nickname, 'siswa')),
+    chosen,
   );
+  const usernames = list.map((d, i) => d.username ?? generated[i]);
   const today = todayWIB();
   const month = `${monthKey(today)}-01`;
 
@@ -274,7 +287,67 @@ export async function updateStudent(db: Db, actor: Actor, studentId: number, inp
 export async function deleteStudent(db: Db, studentId: number): Promise<void> {
   const [s] = await db.select({ userId: students.userId }).from(students).where(eq(students.id, studentId));
   if (!s) throw notFound();
-  await deactivateUser(db, s.userId);
+  await db.transaction(async (tx) => {
+    await deactivateUser(tx, s.userId);
+    // The photo goes with the student; the rest of the record stays for attendance/fee history.
+    await tx.update(students).set({ photo: null, photoThumb: null, photoType: null, updatedAt: nowIso() }).where(eq(students.id, studentId));
+  });
+}
+
+export const MAX_STUDENT_PHOTO_BYTES = 120 * 1024; // the browser sends ~400 px JPEG, usually 30–60 KB
+export const MAX_STUDENT_THUMB_BYTES = 20 * 1024; // ~96 px
+
+const PHOTO_URL = /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/]+={0,2})$/;
+
+/** A resized image data URL, checked by its real file signature as well as its declared type. */
+function photoFile(maxBytes: number) {
+  return z.unknown().transform((v, ctx) => {
+    const m = typeof v === 'string' ? PHOTO_URL.exec(v) : null;
+    const bytes = m ? Buffer.from(m[2], 'base64') : null;
+    const sig = bytes?.subarray(0, 12).toString('latin1') ?? '';
+    const real = bytes && (bytes[0] === 0xff && bytes[1] === 0xd8 ? 'image/jpeg' : sig.startsWith('\x89PNG') ? 'image/png' : sig.startsWith('RIFF') && sig.slice(8, 12) === 'WEBP' ? 'image/webp' : null);
+    if (!m || !bytes || real !== m[1] || bytes.length > maxBytes) {
+      ctx.addIssue({ code: 'custom', message: `Foto harus JPG, PNG, atau WebP yang sudah diperkecil (maksimal ${Math.round(maxBytes / 1024)} KB)` });
+      return z.NEVER;
+    }
+    return { type: m[1], bytes };
+  });
+}
+const photoSchema = z
+  .object({ photo: photoFile(MAX_STUDENT_PHOTO_BYTES), thumb: photoFile(MAX_STUDENT_THUMB_BYTES) })
+  .refine((d) => d.photo.type === d.thumb.type, { message: 'Foto dan foto kecil harus berformat sama', path: ['thumb'] });
+
+/** Staff may touch any student's photo; a student only their own (anything else looks like it does not exist). */
+async function photoOwner(db: Db, actor: Actor, studentId: number) {
+  const [s] = await db.select({ userId: students.userId }).from(students).where(eq(students.id, studentId));
+  if (!s || (actor.role === 'STUDENT' && s.userId !== actor.userId)) throw notFound();
+}
+
+/** Replaces the photo: the old bytes are overwritten, so nothing is left behind. */
+export async function setStudentPhoto(db: Db, actor: Actor, studentId: number, input: unknown): Promise<StudentDTO> {
+  const d = photoSchema.parse(input);
+  await photoOwner(db, actor, studentId);
+  await db
+    .update(students)
+    .set({ photo: d.photo.bytes, photoThumb: d.thumb.bytes, photoType: d.photo.type, updatedAt: nowIso() })
+    .where(eq(students.id, studentId));
+  return findStudent(db, studentId);
+}
+
+export async function removeStudentPhoto(db: Db, actor: Actor, studentId: number): Promise<StudentDTO> {
+  await photoOwner(db, actor, studentId);
+  await db.update(students).set({ photo: null, photoThumb: null, photoType: null, updatedAt: nowIso() }).where(eq(students.id, studentId));
+  return findStudent(db, studentId);
+}
+
+export async function getStudentPhoto(db: Db, actor: Actor, studentId: number, size: 'full' | 'thumb'): Promise<{ type: string; bytes: Uint8Array }> {
+  await photoOwner(db, actor, studentId);
+  const [row] = await db
+    .select({ photo: size === 'thumb' ? students.photoThumb : students.photo, type: students.photoType })
+    .from(students)
+    .where(eq(students.id, studentId));
+  if (!row?.photo || !row.type) throw notFound();
+  return { type: row.type, bytes: row.photo };
 }
 
 /**
