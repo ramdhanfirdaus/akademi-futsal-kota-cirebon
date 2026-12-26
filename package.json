@@ -11,7 +11,8 @@
     "typecheck": "tsc --noEmit",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
-    "db:seed": "tsx scripts/seed.ts"
+    "db:seed": "tsx scripts/seed.ts",
+    "db:delete-students": "tsx scripts/delete-students.ts"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",
